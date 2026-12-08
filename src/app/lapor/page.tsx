@@ -1,18 +1,35 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { BellRing, Flame, ShieldAlert, TriangleAlert } from 'lucide-react';
-import { ReportType, useDigitalRondaStore } from '@/lib/store';
-import { formatRelativeTime } from '@/lib/format';
+import { useDigitalRondaStore, type ReportType } from '@/lib/store';
+import { formatAgo } from '@/lib/format';
 
-const reportTypeMeta: Record<ReportType, { label: string; icon: typeof ShieldAlert }> = {
-  keamanan: { label: 'Keamanan', icon: ShieldAlert },
-  kebakaran: { label: 'Kebakaran', icon: Flame },
-  kecelakaan: { label: 'Kecelakaan', icon: BellRing },
-  lainnya: { label: 'Lainnya', icon: TriangleAlert },
+const types: { id: ReportType; label: string; icon: typeof ShieldAlert }[] = [
+  { id: 'keamanan', label: 'Keamanan', icon: ShieldAlert },
+  { id: 'kebakaran', label: 'Kebakaran', icon: Flame },
+  { id: 'kecelakaan', label: 'Kecelakaan', icon: BellRing },
+  { id: 'lainnya', label: 'Lainnya', icon: TriangleAlert },
+];
+
+const label: Record<ReportType, string> = {
+  keamanan: 'Keamanan',
+  kebakaran: 'Kebakaran',
+  kecelakaan: 'Kecelakaan',
+  lainnya: 'Lainnya',
 };
 
-const reportTypeOrder: ReportType[] = ['keamanan', 'kebakaran', 'kecelakaan', 'lainnya'];
+const stateClass: Record<string, string> = {
+  baru: 'state state-new',
+  diproses: 'state state-progress',
+  selesai: 'state state-ok',
+};
+
+const stateLabel: Record<string, string> = {
+  baru: 'Baru',
+  diproses: 'Diproses',
+  selesai: 'Selesai',
+};
 
 export default function LaporPage() {
   const reports = useDigitalRondaStore((state) => state.reports);
@@ -22,29 +39,36 @@ export default function LaporPage() {
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
-  const [toast, setToast] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const latestReports = useMemo(
-    () => [...reports].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()).slice(0, 3),
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const locationRef = useRef<HTMLInputElement>(null);
+
+  const latest = useMemo(
+    () =>
+      [...reports]
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+        .slice(0, 3),
     [reports],
   );
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const text = description.trim();
+    const place = location.trim();
 
-    const trimmedDescription = description.trim();
-    const trimmedLocation = location.trim();
-
-    if (!trimmedDescription || !trimmedLocation) {
-      setToast('Deskripsi dan lokasi wajib diisi.');
-      window.setTimeout(() => setToast(''), 2400);
+    if (!text || !place) {
+      setError('Isi deskripsi dan lokasi dulu, dua kolom itu yang dibaca pos ronda.');
+      if (!text) descriptionRef.current?.focus();
+      else locationRef.current?.focus();
       return;
     }
 
     submitReport({
       type,
-      description: trimmedDescription,
-      location: trimmedLocation,
+      description: text,
+      location: place,
       reportedBy: 'Warga Digital',
       photoUrl: photoUrl.trim() || undefined,
     });
@@ -52,135 +76,135 @@ export default function LaporPage() {
     setDescription('');
     setLocation('');
     setPhotoUrl('');
-    setToast(`Laporan ${reportTypeMeta[type].label.toLowerCase()} berhasil dikirim.`);
-    window.setTimeout(() => setToast(''), 2800);
+    setError('');
+    setNotice('Laporan masuk ke feed warga di halaman ini.');
+    window.setTimeout(() => setNotice(''), 5000);
   };
 
   return (
-    <div className="grid-2">
-      <section className="form-card">
-        <div className="section-head">
-          <div>
-            <p className="eyebrow">Form laporan warga</p>
-            <h2 className="section-title">Laporkan kejadian dari lingkungan sekitar</h2>
-          </div>
-          <div className="badge">
-            <BellRing size={14} />
-            Masuk ke feed komunitas
-          </div>
-        </div>
+    <div className="wrap">
+      <section className="page-head">
+        <h1>Laporkan kejadian</h1>
+        <p className="lede">
+          Tulis kejadian dan lokasi; laporan tercatat dengan jamnya.
+        </p>
+      </section>
 
-        <form className="grid" onSubmit={handleSubmit} style={{ marginTop: 14, gap: 14 }}>
-          <div className="form-field">
-            <span>Tipe kejadian</span>
-            <div className="radio-grid">
-              {reportTypeOrder.map((option) => {
-                const meta = reportTypeMeta[option];
-                const Icon = meta.icon;
+      <div className="report-grid">
+        <form className="panel form" onSubmit={handleSubmit}>
+          <div className="field">
+            <span className="field-label" id="tipe-label">
+              Jenis kejadian
+            </span>
+            <div className="choices" role="group" aria-labelledby="tipe-label">
+              {types.map((option) => {
+                const Icon = option.icon;
                 return (
                   <button
-                    key={option}
+                    key={option.id}
                     type="button"
-                    className={`radio-option ${type === option ? 'active' : ''}`}
-                    aria-pressed={type === option}
-                    onClick={() => setType(option)}
+                    className="choice"
+                    aria-pressed={type === option.id}
+                    onClick={() => setType(option.id)}
                   >
-                    <Icon size={14} />
-                    {meta.label}
+                    <Icon size={16} aria-hidden="true" />
+                    {option.label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <label className="form-field span-2">
-            <span>Deskripsi kejadian</span>
-            <span id="desc-hint" className="note">Sebutkan apa yang terjadi dan kapan, satu atau dua kalimat cukup.</span>
+          <label className="field">
+            <span className="field-label">Deskripsi kejadian</span>
             <textarea
+              ref={descriptionRef}
               className="textarea"
+              name="deskripsi"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              aria-describedby="desc-hint"
+              aria-describedby="deskripsi-hint"
+              placeholder="Contoh: dua orang membuka pagar kosong di Blok C sekitar pukul 01.30."
             />
+            <span className="field-hint" id="deskripsi-hint">
+              Sebutkan apa yang terjadi dan kapan. Satu atau dua kalimat cukup.
+            </span>
           </label>
 
-          <label className="form-field">
-            <span>Lokasi</span>
+          <label className="field">
+            <span className="field-label">Lokasi</span>
             <input
+              ref={locationRef}
               className="input"
+              name="lokasi"
               value={location}
               onChange={(event) => setLocation(event.target.value)}
-
+              aria-describedby="lokasi-hint"
+              placeholder="Blok C, dekat Pos Ronda 3"
             />
+            <span className="field-hint" id="lokasi-hint">
+              Nama blok, nomor rumah, atau pos terdekat.
+            </span>
           </label>
 
-          <label className="form-field">
-            <span>URL foto pendukung</span>
+          <label className="field">
+            <span className="field-label">Tautan foto, bila ada</span>
             <input
               className="input"
+              name="foto"
+              type="url"
+              inputMode="url"
               value={photoUrl}
               onChange={(event) => setPhotoUrl(event.target.value)}
-
             />
+            <span className="field-hint">Kosongkan bila keadaan tidak aman untuk memotret.</span>
           </label>
 
-          <div className="form-actions span-2">
-            <button type="submit" className="button">
-              <ShieldAlert size={16} />
+          <div className="form-foot">
+            <button type="submit" className="btn btn-primary">
               Kirim laporan
             </button>
-            <div className="note">Pelapor otomatis tercatat sebagai Warga Digital.</div>
+            <span className="note">Masuk ke feed di halaman ini, belum terkirim ke pos ronda.</span>
           </div>
+
+          {error ? (
+            <p className="notice notice-bad" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {notice ? (
+            <p className="notice" role="status">
+              {notice}
+            </p>
+          ) : null}
         </form>
-      </section>
 
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <p className="eyebrow">Ringkasan</p>
-            <h3 className="section-title">Laporan terbaru yang sudah tersimpan</h3>
+        <section>
+          <div className="section-head">
+            <h2>Tiga laporan terakhir</h2>
+            <span className="note">{reports.length} laporan tercatat</span>
           </div>
-          <div className="badge">{reports.length} total laporan</div>
-        </div>
-
-        <div className="alert-feed" style={{ marginTop: 14 }}>
-          {latestReports.map((report) => {
-            const meta = reportTypeMeta[report.type];
-            return (
-              <div key={report.id} className="report-item">
-                <div className="report-main">
-                  <div className="report-meta">
-                    <span className="type-badge">{meta.label}</span>
-                    <span className={`status-badge ${report.status}`}>{report.status}</span>
-                  </div>
-                  <p className="report-title">{report.description}</p>
-                  <p className="report-subtext">
-                    {report.location} • {report.reportedBy}
+          <ol className="feed">
+            {latest.map((report) => (
+              <li key={report.id} className="feed-row">
+                <span className="feed-time" suppressHydrationWarning>{formatAgo(report.timestamp)}</span>
+                <div>
+                  <p className="feed-title">{report.description}</p>
+                  <p className="feed-sub">
+                    {label[report.type]}, {report.location}, oleh {report.reportedBy}
                   </p>
                 </div>
-                <div className="list-subtext" style={{ whiteSpace: 'nowrap' }}>
-                  {formatRelativeTime(report.timestamp)}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="empty-state" style={{ marginTop: 16 }}>
-          <div className="badge">Tips pelaporan</div>
-          <p className="note">Sebutkan lokasi paling dekat, jelaskan kronologi singkat, dan tambahkan foto jika aman untuk diambil.</p>
-        </div>
-      </section>
-
-      {toast ? (
-        <div className="toast success" role="status" aria-live="polite">
-          <div className="toast-badge">
-            <BellRing size={14} />
-            Terkirim
-          </div>
-          <p className="toast-title">{toast}</p>
-        </div>
-      ) : null}
+                <span className={`feed-state ${stateClass[report.status]}`}>
+                  {stateLabel[report.status]}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="note" style={{ marginTop: 'var(--space-md)' }}>
+            Laporan yang masuk langsung terlihat di feed komunitas dan di dasbor pos.
+          </p>
+        </section>
+      </div>
     </div>
   );
 }

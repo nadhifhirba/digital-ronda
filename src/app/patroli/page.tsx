@@ -1,205 +1,193 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Clock3, PlayCircle, Route, ShieldCheck, SquarePen, UsersRound } from 'lucide-react';
+import { CheckCircle2, PlayCircle } from 'lucide-react';
+import BlockPlan from '@/components/block-plan';
 import { patrolRoutes, useDigitalRondaStore } from '@/lib/store';
 import { dateTimeFormatter, formatRelativeTime } from '@/lib/format';
 
 export default function PatroliPage() {
+  const checkpoints = useDigitalRondaStore((state) => state.checkpoints);
   const patrols = useDigitalRondaStore((state) => state.patrols);
   const startPatrol = useDigitalRondaStore((state) => state.startPatrol);
   const finishPatrol = useDigitalRondaStore((state) => state.finishPatrol);
-  const [officerName, setOfficerName] = useState('Regu Malam');
-  const [toast, setToast] = useState('');
 
-  const activePatrols = useMemo(() => patrols.filter((patrol) => patrol.status === 'aktif'), [patrols]);
-  const completedPatrols = useMemo(() => patrols.filter((patrol) => patrol.status === 'selesai'), [patrols]);
+  const [officer, setOfficer] = useState('Regu Malam');
+  const [routeId, setRouteId] = useState(patrolRoutes[1].id);
+  const [notice, setNotice] = useState('');
 
-  const handleStart = (route: string) => {
-    const safeOfficer = officerName.trim() || 'Regu Malam';
-    startPatrol(route, safeOfficer);
-    setToast(`Patroli dimulai oleh ${safeOfficer}.`);
-    window.setTimeout(() => setToast(''), 2400);
+  const active = useMemo(() => patrols.filter((p) => p.status === 'aktif'), [patrols]);
+  const picked = patrolRoutes.find((r) => r.id === routeId) ?? patrolRoutes[0];
+  const log = useMemo(
+    () => [...patrols].sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()),
+    [patrols],
+  );
+
+  const flash = (message: string) => {
+    setNotice(message);
+    window.setTimeout(() => setNotice(''), 4000);
   };
 
-  const handleFinish = (patrolId: string, officer: string) => {
-    finishPatrol(patrolId);
-    setToast(`Patroli ${officer} ditandai selesai.`);
-    window.setTimeout(() => setToast(''), 2400);
+  const handleStart = () => {
+    const name = officer.trim() || 'Regu Malam';
+    startPatrol(`${picked.name}: ${picked.route}`, name);
+    flash(`${name} mulai ${picked.name}. Tercatat di log putaran ini.`);
   };
 
   return (
-    <div className="grid-2">
-      <section className="hero-card">
-        <div className="hero-copy">
-          <div className="badge">Rute ronda dan log tugas</div>
-          <h2>Kelola patroli malam, mulai rute, dan pantau status regu dengan cepat.</h2>
-          <p>
-            Tetapkan nama regu, pilih rute yang tersedia, lalu catat perjalanan ronda dalam log
-            yang mudah dibaca di ponsel.
+    <div className="wrap">
+      <section className="page-head">
+        <h1>Jalankan putaran malam</h1>
+        <p className="lede">
+          Pilih rute, catat regu, tandai selesai saat kembali ke pos.
+        </p>
+      </section>
+
+      <div className="patrol-grid">
+        <div>
+          <div className="plan-frame">
+            <BlockPlan
+              checkpoints={checkpoints}
+              path={picked.stops}
+              lit={picked.stops[0]}
+              label={`Rute ${picked.name} di peta blok RW 08`}
+            />
+          </div>
+          <p className="note" style={{ marginTop: 'var(--space-md)' }}>
+            Garis terang mengikuti {picked.name}: {picked.route}. {picked.distance}, {picked.duration}.
           </p>
         </div>
 
-        <div className="stats-grid" style={{ marginTop: 14 }}>
-          <div className="stat-card">
-            <span className="stat-value">{activePatrols.length}</span>
-            <span className="stat-label">Patroli aktif</span>
-          </div>
-          <div className="stat-card">
-            <span className="stat-value">{completedPatrols.length}</span>
-            <span className="stat-label">Patroli selesai</span>
-          </div>
-          <div className="stat-card">
-            <span className="stat-value">{patrolRoutes.length}</span>
-            <span className="stat-label">Rute siap pakai</span>
-          </div>
-          <div className="stat-card">
-            <span className="stat-value">24/7</span>
-            <span className="stat-label">Mode siaga</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="form-card">
-        <div className="section-head">
-          <div>
-            <p className="eyebrow">Pengaturan regu</p>
-            <h3 className="section-title">Siapa yang turun malam ini?</h3>
-          </div>
-          <div className="badge">
-            <UsersRound size={14} />
-            {patrols.length} entri log
-          </div>
-        </div>
-
-        <div className="form-grid" style={{ marginTop: 14 }}>
-          <label className="form-field span-2">
-            <span>Nama regu / petugas</span>
+        <form
+          className="form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleStart();
+          }}
+        >
+          <label className="field">
+            <span className="field-label">Nama regu atau petugas</span>
             <input
               className="input"
-              value={officerName}
-              onChange={(event) => setOfficerName(event.target.value)}
-              aria-describedby="officer-hint"
+              name="regu"
+              value={officer}
+              onChange={(event) => setOfficer(event.target.value)}
+              autoComplete="name"
+              aria-describedby="regu-hint"
             />
+            <span className="field-hint" id="regu-hint">
+              Nama ini dipakai saat patroli baru dimulai dan muncul di log.
+            </span>
           </label>
-        </div>
 
-        <div id="officer-hint" className="note" style={{ marginTop: 12 }}>
-          Nama ini dipakai otomatis saat patroli baru dimulai.
-        </div>
-      </section>
+          <div className="field">
+            <span className="field-label">Rute malam ini</span>
+            <div className="form" style={{ gap: 'var(--space-xs)' }}>
+              {patrolRoutes.map((route) => (
+                <button
+                  key={route.id}
+                  type="button"
+                  className="route-choice"
+                  aria-pressed={route.id === routeId}
+                  onClick={() => setRouteId(route.id)}
+                >
+                  <span className="route-radio" aria-hidden="true" />
+                  <span className="route-name">{route.name}</span>
+                  <span className="route-km">{route.distance}</span>
+                  <span className="route-line">
+                    {route.route}. {route.duration}.
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
 
-      <section className="panel" style={{ gridColumn: '1 / -1' }}>
+          <div className="form-foot">
+            <button type="submit" className="btn btn-primary">
+              <PlayCircle size={17} aria-hidden="true" />
+              Mulai patroli
+            </button>
+            <span className="note">Regu tercatat aktif sampai ditandai selesai.</span>
+          </div>
+
+          {notice ? (
+            <p className="notice" role="status">
+              {notice}
+            </p>
+          ) : null}
+        </form>
+      </div>
+
+      <section className="section">
         <div className="section-head">
-          <div>
-            <p className="eyebrow">Rute aktif</p>
-            <h3 className="section-title">Pilih jalur ronda yang ingin dijalankan</h3>
-          </div>
-          <div className="badge">
-            <Route size={14} />
-            3 rute utama
-          </div>
+          <h2>Regu yang sedang berjalan</h2>
+          <span className="note">{active.length} regu di jalan</span>
         </div>
-
-        <div className="route-grid" style={{ marginTop: 14 }}>
-          {patrolRoutes.map((route) => (
-            <div key={route.id} className="route-card">
-              <div className="card-head">
-                <div>
-                  <strong>{route.name}</strong>
-                  <p className="card-subtitle">{route.route}</p>
-                </div>
-                <div className="route-badge">
-                  <Clock3 size={12} />
-                  {route.duration}
-                </div>
+        <div className="rows">
+          {active.map((patrol) => (
+            <div key={patrol.id} className="row">
+              <div className="row-main">
+                <p className="row-title">{patrol.officer}</p>
+                <p className="row-sub">{patrol.route}</p>
               </div>
-              <div className="list-subtext">Jarak: {route.distance}</div>
-              <div className="list-subtext">Fokus: {route.focus}</div>
-              <button type="button" className="button" onClick={() => handleStart(route.route)}>
-                <PlayCircle size={16} />
-                Mulai patroli
-              </button>
+              <div className="row-meta">
+                <span className="state state-ok">Aktif</span>
+                <span suppressHydrationWarning>Mulai {formatRelativeTime(patrol.startTime)}</span>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => {
+                    finishPatrol(patrol.id);
+                    flash(`${patrol.officer} kembali ke pos.`);
+                  }}
+                >
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  Tandai selesai
+                </button>
+              </div>
             </div>
           ))}
+          {active.length === 0 ? (
+            <p className="notice">Belum ada regu di jalan. Mulai satu rute di atas.</p>
+          ) : null}
         </div>
       </section>
 
-      <section className="panel">
+      <section className="section">
         <div className="section-head">
-          <div>
-            <p className="eyebrow">Patroli aktif</p>
-            <h3 className="section-title">Regu yang sedang berjalan</h3>
-          </div>
-          <div className="badge">
-            <ShieldCheck size={14} />
-            Respons siaga
-          </div>
+          <h2>Log putaran</h2>
+          <span className="note">{patrols.length} entri</span>
         </div>
-
-        <div className="patrol-log" style={{ marginTop: 14 }}>
-          {activePatrols.map((patrol) => (
-            <div key={patrol.id} className="log-item">
-              <div className="log-main">
-                <p className="log-title">{patrol.officer}</p>
-                <p className="log-subtext">{patrol.route}</p>
-                <div className="log-meta">
-                  <span className="status-badge aktif">Aktif</span>
-                  <span className="time-badge">Mulai {formatRelativeTime(patrol.startTime)}</span>
-                </div>
-              </div>
-              <button type="button" className="button-secondary" onClick={() => handleFinish(patrol.id, patrol.officer)}>
-                <CheckCircle2 size={16} />
-                Selesai
-              </button>
-            </div>
-          ))}
-          {activePatrols.length === 0 ? <div className="empty-state">Belum ada patroli yang sedang aktif.</div> : null}
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <p className="eyebrow">Log patroli</p>
-            <h3 className="section-title">Riwayat perjalanan ronda</h3>
-          </div>
-          <div className="badge">
-            <SquarePen size={14} />
-            Catatan terurut
-          </div>
-        </div>
-
-        <div className="patrol-log" style={{ marginTop: 14 }}>
-          {[...patrols]
-            .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime())
-            .map((patrol) => (
-              <div key={patrol.id} className="log-item">
-                <div className="log-main">
-                  <p className="log-title">{patrol.officer}</p>
-                  <p className="log-subtext">{patrol.route}</p>
-                  <div className="log-meta">
-                    <span className={`status-badge ${patrol.status}`}>{patrol.status}</span>
-                    <span className="time-badge">{dateTimeFormatter.format(new Date(patrol.startTime))}</span>
-                  </div>
-                </div>
-                <div className="list-subtext" style={{ whiteSpace: 'nowrap' }}>
-                  {formatRelativeTime(patrol.startTime)}
-                </div>
-              </div>
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Regu dan rute</th>
+              <th scope="col">Mulai</th>
+              <th scope="col" className="col-num">
+                Status
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {log.map((patrol) => (
+              <tr key={patrol.id}>
+                <td>
+                  {patrol.officer}
+                  <span className="row-sub" style={{ display: 'block' }}>
+                    {patrol.route}
+                  </span>
+                </td>
+                <td className="clock">{dateTimeFormatter.format(new Date(patrol.startTime))}</td>
+                <td className="col-num">
+                  <span className={patrol.status === 'aktif' ? 'state state-ok' : 'state state-idle'}>
+                    {patrol.status === 'aktif' ? 'Aktif' : 'Selesai'}
+                  </span>
+                </td>
+              </tr>
             ))}
-        </div>
+          </tbody>
+        </table>
       </section>
-
-      {toast ? (
-        <div className="toast success" role="status" aria-live="polite">
-          <div className="toast-badge">
-            <CheckCircle2 size={14} />
-            Sukses
-          </div>
-          <p className="toast-title">{toast}</p>
-        </div>
-      ) : null}
     </div>
   );
 }

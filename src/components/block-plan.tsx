@@ -1,0 +1,132 @@
+import type { CSSProperties } from 'react';
+import type { Checkpoint } from '@/lib/store';
+
+const POINTS: Record<string, { x: number; y: number; letter: string }> = {
+  'cp-1': { x: 104, y: 120, letter: 'A' },
+  'cp-2': { x: 352, y: 112, letter: 'B' },
+  'cp-3': { x: 505, y: 190, letter: 'C' },
+  'cp-4': { x: 130, y: 300, letter: 'D' },
+  'cp-5': { x: 336, y: 508, letter: 'G' },
+};
+
+const BLOCKS = [
+  { x: 32, y: 48, w: 196, h: 140, letter: 'A' },
+  { x: 264, y: 32, w: 176, h: 156, letter: 'B' },
+  { x: 472, y: 32, w: 136, h: 280, letter: 'C', c: true },
+  { x: 32, y: 224, w: 196, h: 152, letter: 'D' },
+  { x: 264, y: 224, w: 176, h: 152, letter: 'E' },
+  { x: 32, y: 412, w: 196, h: 196, letter: 'F' },
+  { x: 264, y: 412, w: 344, h: 196, letter: 'G' },
+];
+
+// The gaps between blocks are the streets; the beam paints them dark on cream.
+const ROADS = [
+  { x: 228, y: 0, w: 36, h: 640 },
+  { x: 440, y: 0, w: 32, h: 640 },
+  { x: 0, y: 188, w: 640, h: 36 },
+  { x: 0, y: 376, w: 640, h: 36 },
+];
+
+const BEAM_R = 132;
+
+const keyed = (id: string) => ({ key: id });
+
+type Props = {
+  checkpoints: Checkpoint[];
+  lit?: string;
+  path?: string[];
+  label: string;
+};
+
+export default function BlockPlan({ checkpoints, lit, path, label }: Props) {
+  const layer = `plan-${(label || 'blok').replace(/[^a-z0-9]+/gi, '').toLowerCase()}`;
+  const clip = `${layer}-clip`;
+  const focus = lit ? POINTS[lit] : null;
+  const stops = (path ?? []).map((id) => POINTS[id]).filter(Boolean);
+  const line = stops.map((p) => `${p.x},${p.y}`).join(' ');
+  const inLight = (x: number, y: number) =>
+    focus ? Math.hypot(x - focus.x, y - focus.y) < BEAM_R - 24 : false;
+
+  return (
+    <svg
+      className="plan"
+      viewBox="0 0 640 640"
+      preserveAspectRatio="xMidYMid slice"
+      role="img"
+      aria-label={label}
+      style={
+        {
+          '--bx': `${focus ? focus.x : 0}px`,
+          '--by': `${focus ? focus.y : 0}px`,
+        } as CSSProperties
+      }
+    >
+      <defs>
+        <g id={layer}>
+          {BLOCKS.map((b) => (
+            <g {...keyed(b.letter)}>
+              <rect
+                className={b.c ? 'plan-block plan-block-c' : 'plan-block'}
+                x={b.x}
+                y={b.y}
+                width={b.w}
+                height={b.h}
+              />
+              <text className="plan-letter" x={b.x + 12} y={b.y + 24}>
+                {b.c ? 'Blok C' : b.letter}
+              </text>
+            </g>
+          ))}
+        </g>
+        <clipPath id={clip}>
+          <circle cx="0" cy="0" r={BEAM_R} />
+        </clipPath>
+      </defs>
+
+      <use href={`#${layer}`} className="plan-dim" />
+
+      {focus ? (
+        <g className="plan-beam">
+          <g clipPath={`url(#${clip})`}>
+            <circle className="beam-fill" cx="0" cy="0" r={BEAM_R} />
+            {ROADS.map((r, i) => (
+              <rect
+                {...keyed(`road-${i}`)}
+                className="beam-road"
+                x={r.x}
+                y={r.y}
+                width={r.w}
+                height={r.h}
+              />
+            ))}
+          </g>
+        </g>
+      ) : null}
+
+      {line ? <polyline className="route-path route-path-on" points={line} /> : null}
+
+      {checkpoints.map((cp, i) => {
+        const p = POINTS[cp.id];
+        if (!p) return null;
+        const on = cp.id === lit;
+        const dark = inLight(p.x, p.y);
+        return (
+          <g {...keyed(cp.id)}>
+            <circle
+              className={dark ? 'pos-mark pos-mark-dark' : 'pos-mark'}
+              cx={p.x}
+              cy={p.y}
+              r={on ? 9 : 6}
+            />
+            <text className={dark ? 'pos-num pos-num-dark' : 'pos-num'} x={p.x + 16} y={p.y - 2}>
+              {i + 1}
+            </text>
+            <text className={dark ? 'pos-time pos-time-dark' : 'pos-time'} x={p.x + 16} y={p.y + 18}>
+              {cp.hour}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

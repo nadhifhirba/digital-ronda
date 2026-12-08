@@ -1,13 +1,29 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { BellRing, ShieldAlert, Siren, Radio } from 'lucide-react';
-import { IconBell, IconPin, IconRoute, IconUsers } from '@/components/icons';
-import { useDigitalRondaStore } from '@/lib/store';
-import { dateTimeFormatter, formatRelativeTime } from '@/lib/format';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Siren } from 'lucide-react';
+import BlockPlan from '@/components/block-plan';
+import { members, patrolRoutes, putaran, useDigitalRondaStore } from '@/lib/store';
+import { formatAgo } from '@/lib/format';
 
-const reportTypeLabel: Record<string, string> = {
-  keamanan: 'Keamanan', kebakaran: 'Kebakaran', kecelakaan: 'Kecelakaan', lainnya: 'Lainnya',
+const typeLabel: Record<string, string> = {
+  keamanan: 'Keamanan',
+  kebakaran: 'Kebakaran',
+  kecelakaan: 'Kecelakaan',
+  lainnya: 'Lainnya',
+};
+
+const stateLabel: Record<string, string> = {
+  baru: 'Baru',
+  diproses: 'Diproses',
+  selesai: 'Selesai',
+};
+
+const stateClass: Record<string, string> = {
+  baru: 'state state-new',
+  diproses: 'state state-progress',
+  selesai: 'state state-ok',
 };
 
 export default function DashboardPage() {
@@ -16,153 +32,183 @@ export default function DashboardPage() {
   const patrols = useDigitalRondaStore((state) => state.patrols);
   const raiseEmergency = useDigitalRondaStore((state) => state.raiseEmergency);
 
+  const [lit, setLit] = useState('cp-3');
   const [panicSeconds, setPanicSeconds] = useState(0);
-  const [panicNote, setPanicNote] = useState('Siaga penuh di area permukiman malam ini.');
 
   useEffect(() => {
     if (panicSeconds <= 0) return;
-    const timer = setInterval(() => setPanicSeconds((c) => (c <= 1 ? 0 : c - 1)), 1000);
-    return () => clearInterval(timer);
-  }, [panicSeconds > 0]);
-
-  const sortedReports = useMemo(
-    () => [...reports].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
-    [reports],
-  );
+    const timer = window.setInterval(() => setPanicSeconds((c) => (c <= 1 ? 0 : c - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [panicSeconds]);
 
   const activePatrols = patrols.filter((p) => p.status === 'aktif');
-  const recentReports = sortedReports.slice(0, 4);
-  const freshCheckpoints = checkpoints.filter(
-    (c) => Date.now() - new Date(c.lastChecked).getTime() < 45 * 60 * 1000,
-  );
+  const fresh = checkpoints.filter((c) => Date.now() - new Date(c.lastChecked).getTime() < 45 * 60 * 1000);
+  const newest = [...reports].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  const recent = newest.slice(0, 4);
 
   return (
-    <div className="relative z-10 space-y-4">
-      {/* Status bar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-[#0A1A0E] px-4 py-2.5 text-xs border border-[#22C55E]/10">
-        <span className="status-indicator">
-          <span className="status-dot green" aria-hidden="true" />
-          <span>SIAGA</span>
-        </span>
-        <span className="text-[#64748B]">|</span>
-        <span className="data-mono text-[#94A3B8]">
-          {activePatrols.length} PATROLS · {freshCheckpoints.length}/{checkpoints.length} CKP FRESH
-        </span>
-        <span className="ml-auto data-mono text-[#64748B]">
-          {new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} WIB
-        </span>
-      </div>
+    <div className="wrap">
+      <section className="hero">
+        <div className="hero-text reveal">
+          <h1>Senter menyala di Blok C</h1>
+          <p className="lede">
+            Rizal berjalan dari Pos 2 ke Pos 4.
+          </p>
 
-      {/* Emergency button */}
-      <section aria-label="Tombol darurat">
-        <div aria-live="assertive" className="sr-only">
-          {panicSeconds > 0 ? `Darurat aktif, ${panicSeconds} detik tersisa` : 'Darurat tidak aktif'}
-        </div>
-        {panicSeconds > 0 ? (
-          <div className="rounded-xl border-2 border-[#DC2626]/50 bg-[#1A0A0A] p-8 text-center">
-            <Siren size={40} className="mx-auto mb-4 text-[#DC2626] animate-pulse" aria-hidden="true" />
-            <p className="data-mono text-2xl font-bold text-[#DC2626] uppercase tracking-[0.2em]">PANIC ACTIVE</p>
-            <p className="mt-3 text-5xl font-black text-[#F59E0B]" style={{ fontFamily: "var(--font-share-tech)" }}>
-              {panicSeconds}s
-            </p>
-            <p className="mt-2 text-sm text-[#94A3B8]">{panicNote}</p>
+          {panicSeconds > 0 ? (
+            <div className="panic" aria-live="assertive">
+              <div className="panic-head">
+                <span className="panic-title">Darurat tercatat di perangkat ini</span>
+                <span className="panic-count">{panicSeconds}</span>
+              </div>
+              <p className="note">
+                Belum ada notifikasi yang keluar ke pos ronda. Untuk kejadian nyata, hubungi 110.
+              </p>
+              <div className="panic-actions">
+                <button type="button" className="btn btn-outline" onClick={() => setPanicSeconds(0)}>
+                  Tutup
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="actions">
+              <Link href="/lapor" className="btn btn-primary">
+                Lapor kejadian
+              </Link>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => {
+                  raiseEmergency('Blok C, dekat Pos Ronda 2');
+                  setPanicSeconds(30);
+                }}
+              >
+                <Siren size={17} aria-hidden="true" />
+                Aktifkan darurat
+              </button>
+            </div>
+          )}
+
+          <div className="hero-status">
+            <div>
+              <b>Putaran</b>
+              <strong>{putaran.label}</strong>
+            </div>
+            <div>
+              <b>Jadwal shift</b>
+              <strong>
+                {putaran.from} sampai {putaran.to}
+              </strong>
+            </div>
+            <div>
+              <b>Pos dicek malam ini</b>
+              <strong suppressHydrationWarning>{fresh.length} dari {checkpoints.length}</strong>
+            </div>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              raiseEmergency(panicNote);
-              setPanicSeconds(30);
-            }}
-            aria-label="Aktifkan sirene darurat selama 30 detik"
-            className="emergency-btn"
-          >
-            <Siren size={24} aria-hidden="true" />
-            Aktifkan darurat
-          </button>
-        )}
+        </div>
+
+        <figure className="plan-figure">
+          <div className="plan-frame">
+            <BlockPlan checkpoints={checkpoints} lit={lit} label="Peta blok RW 08 dengan lima pos ronda" />
+          </div>
+          <div className="plan-rail" role="group" aria-label="Pilih pos ronda">
+            {checkpoints.map((cp, i) => (
+              <button
+                key={cp.id}
+                type="button"
+                className="pos-row"
+                aria-pressed={lit === cp.id}
+                onClick={() => setLit(cp.id)}
+              >
+                <span className="pos-idx">{i + 1}</span>
+                <span className="pos-name">{cp.name}</span>
+                <span className="pos-hour">{cp.hour}</span>
+              </button>
+            ))}
+          </div>
+        </figure>
       </section>
 
-      {/* Stats grid */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: 'Patroli aktif', value: activePatrols.length, icon: IconRoute, color: '#22C55E' },
-          { label: 'Checkpoint segar', value: freshCheckpoints.length, icon: IconPin, color: '#F59E0B' },
-          { label: 'Laporan baru', value: reports.filter(r => r.status === 'baru').length, icon: IconBell, color: '#3B82F6' },
-          { label: 'Warga terdaftar', value: '847', icon: IconUsers, color: '#94A3B8' },
-        ].map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <div key={stat.label} className="tactical-panel p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <Icon className="stat-icon" style={{ color: stat.color }} />
-                <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#64748B]">{stat.label}</span>
-              </div>
-              <span className="data-mono text-3xl font-bold text-[#E2E8F0]">{stat.value}</span>
-            </div>
-          );
-        })}
-      </div>
+      <section className="section">
+        <div className="section-head">
+          <h2>Malam ini di RW 08</h2>
+          <p className="note">Angka mengikuti data yang tercatat di perangkat ini.</p>
+        </div>
+        <div className="strip">
+          <div className="stat">
+            <span className="stat-value">{activePatrols.length}</span>
+            <span className="stat-label">Patroli berjalan</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value">
+              {fresh.length} dari {checkpoints.length}
+            </span>
+            <span className="stat-label">Pos dicek 45 menit terakhir</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value">{reports.filter((r) => r.status === 'baru').length}</span>
+            <span className="stat-label">Laporan belum ditangani</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value">{members.length}</span>
+            <span className="stat-label">Warga siaga malam ini</span>
+          </div>
+        </div>
+      </section>
 
-      {/* Active patrols */}
-      <section>
-        <h2 className="section-title mb-4 flex items-center gap-2 text-sm uppercase tracking-[0.15em] text-[#22C55E]">
-          <Radio size={14} aria-hidden="true" />
-          Rute patroli aktif
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {['Rute Utara', 'Rute Tengah', 'Rute Selatan'].map((route, i) => {
-            const isActive = i < activePatrols.length;
+      <section className="section">
+        <div className="section-head">
+          <h2>Tiga rute, satu blok</h2>
+          <Link href="/patroli" className="link">
+            Atur rute malam ini
+          </Link>
+        </div>
+        <div className="rows">
+          {patrolRoutes.map((route, i) => {
+            const running = activePatrols.some((p) => p.route.startsWith(route.name));
             return (
-              <div
-                key={route}
-                className="checkpoint-card"
-                style={{ borderLeft: `3px solid ${isActive ? '#22C55E' : '#64748B30'}` }}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="section-title text-base font-bold">{route}</span>
-                  <span className={`status-dot ${isActive ? 'green' : ''}`} style={!isActive ? { background: '#64748B', boxShadow: 'none' } : {}} />
+              <div key={route.id} className="row row-route">
+                <span className="route-no">{String(i + 1).padStart(2, '0')}</span>
+                <div className="row-main">
+                  <p className="row-title">{route.name}</p>
+                  <p className="row-sub">{route.focus}</p>
                 </div>
-                <p className="mt-2 data-mono text-[11px] text-[#64748B]">
-                  {isActive ? 'ON PATROL' : 'STANDBY'}
-                </p>
+                <span className="row-meta">
+                  <span className="fig">{route.distance}</span>
+                  <span>{route.duration}</span>
+                </span>
+                <span className={running ? 'state state-ok' : 'state state-idle'}>
+                  {running ? 'Berjalan' : 'Menunggu'}
+                </span>
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* Recent reports */}
-      <section>
-        <h2 className="section-title mb-4 flex items-center gap-2 text-sm uppercase tracking-[0.15em] text-[#F59E0B]">
-          <BellRing size={14} aria-hidden="true" />
-          Laporan terbaru
-        </h2>
-        <div className="space-y-2">
-          {recentReports.length === 0 ? (
-            <div className="tactical-panel p-8 text-center">
-              <ShieldAlert size={28} className="mx-auto mb-3 text-[#22C55E]" aria-hidden="true" />
-              <p className="data-mono text-sm text-[#64748B]">Belum ada laporan, area aman.</p>
-            </div>
-          ) : (
-            recentReports.map((report) => (
-              <div key={report.id} className="tactical-panel flex items-center justify-between p-5">
-                <div className="flex items-start gap-4">
-                  <span className={`status-dot mt-1.5 ${report.status === 'baru' ? 'red' : report.status === 'diproses' ? 'amber' : 'green'}`} />
-                  <div>
-                    <p className="section-title text-sm font-bold">
-                      {reportTypeLabel[report.type] || 'Lainnya'}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#94A3B8]">{report.description}</p>
-                  </div>
-                </div>
-                <span className="data-mono shrink-0 text-[11px] text-[#64748B]">
-                  {formatRelativeTime(report.timestamp)}
-                </span>
-              </div>
-            ))
-          )}
+      <section className="section">
+        <div className="section-head">
+          <h2>Laporan warga</h2>
+          <Link href="/komunitas" className="link">
+            Semua laporan dan pengumuman
+          </Link>
         </div>
+        <ol className="feed">
+          {recent.map((report) => (
+            <li key={report.id} className="feed-row">
+              <span className="feed-time" suppressHydrationWarning>{formatAgo(report.timestamp)}</span>
+              <div>
+                <p className="feed-title">{report.description}</p>
+                <p className="feed-sub">
+                  {typeLabel[report.type]}, {report.location}, oleh {report.reportedBy}
+                </p>
+              </div>
+              <span className={`feed-state ${stateClass[report.status]}`}>
+                {stateLabel[report.status]}
+              </span>
+            </li>
+          ))}
+        </ol>
       </section>
     </div>
   );

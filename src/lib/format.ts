@@ -29,3 +29,18 @@ export const formatRelativeTime = (iso: string) => {
   const days = Math.floor(hours / 24);
   return days === 1 ? '1 hari lalu' : `${days} hari lalu`;
 };
+
+export const formatAgo = (iso: string) => {
+  const diffMinutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+
+  if (diffMinutes < 1) return 'baru';
+  if (diffMinutes < 60) return `${diffMinutes} mnt`;
+
+  const hours = Math.floor(diffMinutes / 60);
+  if (hours < 24) {
+    const minutes = diffMinutes % 60;
+    return minutes > 0 ? `${hours} j ${minutes} mnt` : `${hours} j`;
+  }
+
+  return `${Math.floor(hours / 24)} hr`;
+};

@@ -14,6 +14,7 @@ export type Checkpoint = {
   lng: number;
   lastChecked: string;
   checkedBy: string;
+  hour: string;
 };
 
 export type Report = {
@@ -68,6 +69,7 @@ export const initialCheckpoints: Checkpoint[] = [
     lng: 106.8454,
     lastChecked: minutesAgo(18),
     checkedBy: 'Budi',
+    hour: '23.00',
   },
   {
     id: 'cp-2',
@@ -77,6 +79,7 @@ export const initialCheckpoints: Checkpoint[] = [
     lng: 106.8471,
     lastChecked: minutesAgo(7),
     checkedBy: 'Rizal',
+    hour: '01.00',
   },
   {
     id: 'cp-3',
@@ -86,6 +89,7 @@ export const initialCheckpoints: Checkpoint[] = [
     lng: 106.8447,
     lastChecked: minutesAgo(33),
     checkedBy: 'Deni',
+    hour: '02.00',
   },
   {
     id: 'cp-4',
@@ -95,6 +99,7 @@ export const initialCheckpoints: Checkpoint[] = [
     lng: 106.8489,
     lastChecked: minutesAgo(12),
     checkedBy: 'Sari',
+    hour: '03.00',
   },
   {
     id: 'cp-5',
@@ -104,6 +109,7 @@ export const initialCheckpoints: Checkpoint[] = [
     lng: 106.8428,
     lastChecked: minutesAgo(24),
     checkedBy: 'Fajar',
+    hour: '04.00',
   },
 ];
 
@@ -175,6 +181,7 @@ export const patrolRoutes = [
     id: 'route-1',
     name: 'Rute Utara',
     route: 'Pos Ronda 1 → Pos Ronda 3 → Pos Ronda 5',
+    stops: ['cp-1', 'cp-3', 'cp-5'],
     distance: '2,8 km',
     duration: '35 menit',
     focus: 'Jalur perumahan padat dan gerbang utama',
@@ -183,6 +190,7 @@ export const patrolRoutes = [
     id: 'route-2',
     name: 'Rute Tengah',
     route: 'Pos Ronda 2 → Pos Ronda 4 → Pos Ronda 2',
+    stops: ['cp-2', 'cp-4', 'cp-2'],
     distance: '1,9 km',
     duration: '25 menit',
     focus: 'Jalan kecil dan titik lampu jalan',
@@ -191,11 +199,23 @@ export const patrolRoutes = [
     id: 'route-3',
     name: 'Rute Selatan',
     route: 'Pos Ronda 5 → Gang Dahlia → Perum Cempaka',
+    stops: ['cp-5', 'cp-4', 'cp-3'],
     distance: '3,1 km',
     duration: '40 menit',
     focus: 'Area belakang dan akses sepi',
   },
 ];
+
+export const members = [
+  { id: 'm-1', name: 'Budi Santoso', role: 'Koordinator ronda', shift: '21.00 sampai 23.00' },
+  { id: 'm-2', name: 'Sari Lestari', role: 'Operator laporan', shift: '23.00 sampai 01.00' },
+  { id: 'm-3', name: 'Rizal Pratama', role: 'Patroli keliling', shift: '01.00 sampai 03.00' },
+  { id: 'm-4', name: 'Maya Putri', role: 'Kontrol pintu gerbang', shift: '03.00 sampai 05.00' },
+  { id: 'm-5', name: 'Deni Wicaksono', role: 'Monitoring kamera', shift: 'Siaga malam' },
+  { id: 'm-6', name: 'Fajar Hidayat', role: 'Cadangan cepat tanggap', shift: 'On call' },
+];
+
+export const putaran = { id: 2, label: 'Putaran 2', from: '01.00', to: '04.00' };
 
 export const useDigitalRondaStore = create<DigitalRondaStore>((set) => ({
   checkpoints: initialCheckpoints,
