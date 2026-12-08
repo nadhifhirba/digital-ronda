@@ -79,12 +79,12 @@ export default function PatroliPage() {
               className="input"
               value={officerName}
               onChange={(event) => setOfficerName(event.target.value)}
-              placeholder="Contoh: Regu Beringin"
+              aria-describedby="officer-hint"
             />
           </label>
         </div>
 
-        <div className="note" style={{ marginTop: 12 }}>
+        <div id="officer-hint" className="note" style={{ marginTop: 12 }}>
           Nama ini dipakai otomatis saat patroli baru dimulai.
         </div>
       </section>

@@ -1,9 +1,9 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Rajdhani, Share_Tech_Mono } from 'next/font/google';
-import { Shield } from 'lucide-react';
 import './globals.css';
+import SiteNav from '@/components/site-nav';
 
 const rajdhani = Rajdhani({
   subsets: ['latin'], weight: ['400', '500', '600', '700'],
@@ -16,49 +16,41 @@ const shareTech = Share_Tech_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'DIGITAL_RONDA — Community Security System',
-  description: 'Kentongan modern. Patroli, laporan, dan alert warga real-time.',
+  title: 'DIGITAL_RONDA — Sistem Keamanan Lingkungan',
+  description: 'Kentongan modern: jadwal ronda, laporan warga, dan tombol darurat untuk lingkungan RT/RW.',
 };
 
-const navItems = [
-  { href: '/', label: 'Dashboard' },
-  { href: '/patroli', label: 'Patroli' },
-  { href: '/lapor', label: 'Lapor' },
-  { href: '/komunitas', label: 'Komunitas' },
-];
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#060E08',
+};
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="id" className="dark" suppressHydrationWarning>
       <body className={`${rajdhani.variable} ${shareTech.variable}`}>
+        <a className="skip-link" href="#main">Lewati ke konten utama</a>
         <div className="radar-bg min-h-screen">
           <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-3 py-3 sm:px-5 sm:py-4">
             <header className="sticky top-2 z-40 mb-5 flex flex-col gap-3 rounded-lg border border-[#22C55E]/10 bg-[#0F2414]/95 px-4 py-3 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
-              <Link href="/" className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded bg-[#22C55E]/15 text-[#22C55E]">
-                  <Shield size={18} />
-                </div>
-                <div>
-                  <h1 className="text-sm font-bold uppercase tracking-[0.2em] text-[#E2E8F0]" style={{ fontFamily: "var(--font-rajdhani)" }}>
+              <Link href="/" className="flex items-center gap-3" aria-label="DIGITAL_RONDA, ke dasbor">
+                <span aria-hidden="true" className="glyph-box">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3l7 3v5.5c0 4.2-2.9 7.5-7 9.5-4.1-2-7-5.3-7-9.5V6l7-3Z" />
+                    <path d="M9.5 12l1.8 1.8L15 10" />
+                  </svg>
+                </span>
+                <span>
+                  <h1 className="text-sm font-bold uppercase tracking-[0.2em] text-[#E2E8F0]" style={{ fontFamily: 'var(--font-rajdhani)' }}>
                     DIGITAL<span className="text-[#22C55E]">_RONDA</span>
                   </h1>
-                  <p className="text-[9px] text-[#64748B] uppercase tracking-[0.25em]">Community Security System</p>
-                </div>
+                  <span className="block text-[9px] uppercase tracking-[0.25em] text-[#64748B]">Sistem keamanan warga</span>
+                </span>
               </Link>
-              <nav className="flex flex-wrap gap-1.5">
-                {navItems.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="rounded px-3 py-1.5 text-xs font-semibold text-[#94A3B8] transition-all hover:bg-[#22C55E]/10 hover:text-[#22C55E]"
-                    style={{ fontFamily: "var(--font-rajdhani)" }}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </nav>
+              <SiteNav />
             </header>
-            <main className="flex-1">{children}</main>
+            <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
           </div>
         </div>
       </body>

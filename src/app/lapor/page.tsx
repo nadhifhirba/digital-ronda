@@ -82,6 +82,7 @@ export default function LaporPage() {
                     key={option}
                     type="button"
                     className={`radio-option ${type === option ? 'active' : ''}`}
+                    aria-pressed={type === option}
                     onClick={() => setType(option)}
                   >
                     <Icon size={14} />
@@ -94,11 +95,12 @@ export default function LaporPage() {
 
           <label className="form-field span-2">
             <span>Deskripsi kejadian</span>
+            <span id="desc-hint" className="note">Sebutkan apa yang terjadi dan kapan, satu atau dua kalimat cukup.</span>
             <textarea
               className="textarea"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Jelaskan apa yang terjadi dengan singkat dan jelas..."
+              aria-describedby="desc-hint"
             />
           </label>
 
@@ -108,7 +110,7 @@ export default function LaporPage() {
               className="input"
               value={location}
               onChange={(event) => setLocation(event.target.value)}
-              placeholder="Contoh: Pos Ronda 3 / Gang Mawar"
+
             />
           </label>
 
@@ -118,7 +120,7 @@ export default function LaporPage() {
               className="input"
               value={photoUrl}
               onChange={(event) => setPhotoUrl(event.target.value)}
-              placeholder="https://..."
+
             />
           </label>
 

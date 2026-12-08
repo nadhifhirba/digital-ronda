@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { BellRing, Clock3, Flame, MapPinned, Route, ShieldAlert, Siren, UsersRound, Radio } from 'lucide-react';
+import { BellRing, ShieldAlert, Siren, Radio } from 'lucide-react';
+import { IconBell, IconPin, IconRoute, IconUsers } from '@/components/icons';
 import { useDigitalRondaStore } from '@/lib/store';
 import { dateTimeFormatter, formatRelativeTime } from '@/lib/format';
 
@@ -40,8 +41,8 @@ export default function DashboardPage() {
       {/* Status bar */}
       <div className="flex flex-wrap items-center gap-3 rounded-lg bg-[#0A1A0E] px-4 py-2.5 text-xs border border-[#22C55E]/10">
         <span className="status-indicator">
-          <span className="status-dot green" />
-          SYSTEM ACTIVE
+          <span className="status-dot green" aria-hidden="true" />
+          <span>SIAGA</span>
         </span>
         <span className="text-[#64748B]">|</span>
         <span className="data-mono text-[#94A3B8]">
@@ -53,10 +54,13 @@ export default function DashboardPage() {
       </div>
 
       {/* Emergency button */}
-      <section>
+      <section aria-label="Tombol darurat">
+        <div aria-live="assertive" className="sr-only">
+          {panicSeconds > 0 ? `Darurat aktif, ${panicSeconds} detik tersisa` : 'Darurat tidak aktif'}
+        </div>
         {panicSeconds > 0 ? (
           <div className="rounded-xl border-2 border-[#DC2626]/50 bg-[#1A0A0A] p-8 text-center">
-            <Siren size={40} className="mx-auto mb-4 text-[#DC2626] animate-pulse" />
+            <Siren size={40} className="mx-auto mb-4 text-[#DC2626] animate-pulse" aria-hidden="true" />
             <p className="data-mono text-2xl font-bold text-[#DC2626] uppercase tracking-[0.2em]">PANIC ACTIVE</p>
             <p className="mt-3 text-5xl font-black text-[#F59E0B]" style={{ fontFamily: "var(--font-share-tech)" }}>
               {panicSeconds}s
@@ -65,14 +69,16 @@ export default function DashboardPage() {
           </div>
         ) : (
           <button
+            type="button"
             onClick={() => {
               raiseEmergency(panicNote);
               setPanicSeconds(30);
             }}
+            aria-label="Aktifkan sirene darurat selama 30 detik"
             className="emergency-btn"
           >
-            <Siren size={24} />
-            AKTIFKAN DARURAT
+            <Siren size={24} aria-hidden="true" />
+            Aktifkan darurat
           </button>
         )}
       </section>
@@ -80,16 +86,16 @@ export default function DashboardPage() {
       {/* Stats grid */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: 'Patroli Aktif', value: activePatrols.length, icon: Route, color: '#22C55E' },
-          { label: 'Checkpoint Fresh', value: freshCheckpoints.length, icon: MapPinned, color: '#F59E0B' },
-          { label: 'Laporan Baru', value: reports.filter(r => r.status === 'baru').length, icon: BellRing, color: '#3B82F6' },
-          { label: 'Total Warga', value: '847', icon: UsersRound, color: '#94A3B8' },
+          { label: 'Patroli aktif', value: activePatrols.length, icon: IconRoute, color: '#22C55E' },
+          { label: 'Checkpoint segar', value: freshCheckpoints.length, icon: IconPin, color: '#F59E0B' },
+          { label: 'Laporan baru', value: reports.filter(r => r.status === 'baru').length, icon: IconBell, color: '#3B82F6' },
+          { label: 'Warga terdaftar', value: '847', icon: IconUsers, color: '#94A3B8' },
         ].map((stat) => {
           const Icon = stat.icon;
           return (
             <div key={stat.label} className="tactical-panel p-5">
               <div className="flex items-center gap-2 mb-3">
-                <Icon size={15} style={{ color: stat.color }} />
+                <Icon className="stat-icon" style={{ color: stat.color }} />
                 <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#64748B]">{stat.label}</span>
               </div>
               <span className="data-mono text-3xl font-bold text-[#E2E8F0]">{stat.value}</span>
@@ -101,8 +107,8 @@ export default function DashboardPage() {
       {/* Active patrols */}
       <section>
         <h2 className="section-title mb-4 flex items-center gap-2 text-sm uppercase tracking-[0.15em] text-[#22C55E]">
-          <Radio size={14} />
-          Active Patrol Routes
+          <Radio size={14} aria-hidden="true" />
+          Rute patroli aktif
         </h2>
         <div className="grid gap-3 sm:grid-cols-3">
           {['Rute Utara', 'Rute Tengah', 'Rute Selatan'].map((route, i) => {
@@ -129,14 +135,14 @@ export default function DashboardPage() {
       {/* Recent reports */}
       <section>
         <h2 className="section-title mb-4 flex items-center gap-2 text-sm uppercase tracking-[0.15em] text-[#F59E0B]">
-          <BellRing size={14} />
-          Recent Reports
+          <BellRing size={14} aria-hidden="true" />
+          Laporan terbaru
         </h2>
         <div className="space-y-2">
           {recentReports.length === 0 ? (
             <div className="tactical-panel p-8 text-center">
-              <ShieldAlert size={28} className="mx-auto mb-3 text-[#22C55E]" />
-              <p className="data-mono text-sm text-[#64748B]">NO REPORTS — AREA SECURE</p>
+              <ShieldAlert size={28} className="mx-auto mb-3 text-[#22C55E]" aria-hidden="true" />
+              <p className="data-mono text-sm text-[#64748B]">Belum ada laporan, area aman.</p>
             </div>
           ) : (
             recentReports.map((report) => (
