@@ -1,9 +1,3 @@
-/* Hallmark · route C-lampu-sorot · the app is a torch beam over one block at night
-   pre-emit critique: P5 H4 E5 S5 R4 V5 · weakest: R, cut the radar rings, scanlines, dot badges, pill tags and every panel border
-   posture: committed · surface: night paper oklch(12.5% .008 150), the lit disc is the field
-   nav: wordmark left, four plain links, live clock right · footer: one line and the emergency number
-   fonts: Barlow Condensed display, Hanken Grotesk text, JetBrains Mono for times and figures */
-
 @import 'tailwindcss';
 
 :root {
