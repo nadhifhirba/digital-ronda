@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import PostPicker from '@/components/post-picker';
 import { members, useDigitalRondaStore } from '@/lib/store';
 import { formatAgo } from '@/lib/format';
 
@@ -32,7 +33,7 @@ const label: Record<string, string> = {
 const stateClass: Record<string, string> = {
   baru: 'state state-new',
   diproses: 'state state-progress',
-  selesai: 'state state-ok',
+  selesai: 'state state-closed',
 };
 
 const stateLabel: Record<string, string> = {
@@ -86,6 +87,10 @@ export default function KomunitasPage() {
         </section>
 
         <section>
+          <PostPicker
+            label="Peta blok RW 08 dengan lima pos ronda"
+            hint="Ketuk pos untuk melihat siapa yang terakhir mengecek."
+          />
           <div className="section-head">
             <h2>Info dari pos</h2>
           </div>

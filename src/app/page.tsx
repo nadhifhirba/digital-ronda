@@ -23,7 +23,7 @@ const stateLabel: Record<string, string> = {
 const stateClass: Record<string, string> = {
   baru: 'state state-new',
   diproses: 'state state-progress',
-  selesai: 'state state-ok',
+  selesai: 'state state-closed',
 };
 
 export default function DashboardPage() {
@@ -45,6 +45,7 @@ export default function DashboardPage() {
   const fresh = checkpoints.filter((c) => Date.now() - new Date(c.lastChecked).getTime() < 45 * 60 * 1000);
   const newest = [...reports].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   const recent = newest.slice(0, 4);
+  const litPost = checkpoints.find((c) => c.id === lit) ?? checkpoints[0];
 
   return (
     <div className="wrap">
@@ -89,28 +90,23 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <div className="hero-status">
-            <div>
-              <b>Putaran</b>
-              <strong>{putaran.label}</strong>
-            </div>
-            <div>
-              <b>Jadwal shift</b>
-              <strong>
-                {putaran.from} sampai {putaran.to}
-              </strong>
-            </div>
-            <div>
-              <b>Pos dicek malam ini</b>
-              <strong suppressHydrationWarning>{fresh.length} dari {checkpoints.length}</strong>
-            </div>
-          </div>
+          <p className="hero-status">
+            <strong>{putaran.label}</strong>, giliran jaga <strong>{putaran.from}</strong> sampai{' '}
+            <strong>{putaran.to}</strong> WIB.
+          </p>
         </div>
 
         <figure className="plan-figure">
           <div className="plan-frame">
             <BlockPlan checkpoints={checkpoints} lit={lit} label="Peta blok RW 08 dengan lima pos ronda" />
           </div>
+          <p className="readout" aria-live="polite">
+            <strong>{litPost.name}</strong>
+            <span className="fig">{litPost.hour}</span>
+            <span>
+              {litPost.location}, dicek {litPost.checkedBy}
+            </span>
+          </p>
           <div className="plan-rail" role="group" aria-label="Pilih pos ronda">
             {checkpoints.map((cp, i) => (
               <button
@@ -141,7 +137,7 @@ export default function DashboardPage() {
           </div>
           <div className="stat">
             <span className="stat-value">
-              {fresh.length} dari {checkpoints.length}
+              {fresh.length}/{checkpoints.length}
             </span>
             <span className="stat-label">Pos dicek 45 menit terakhir</span>
           </div>
@@ -158,7 +154,7 @@ export default function DashboardPage() {
 
       <section className="section">
         <div className="section-head">
-          <h2>Tiga rute, satu blok</h2>
+          <h2>Rute malam ini</h2>
           <Link href="/patroli" className="link">
             Atur rute malam ini
           </Link>

@@ -19,7 +19,7 @@ const BLOCKS = [
   { x: 264, y: 412, w: 344, h: 196, letter: 'G' },
 ];
 
-// The gaps between blocks are the streets; the beam paints them dark on cream.
+// The gaps between blocks are the streets; inside the beam they read as dark lanes on lamp light.
 const ROADS = [
   { x: 228, y: 0, w: 36, h: 640 },
   { x: 440, y: 0, w: 32, h: 640 },
@@ -27,7 +27,9 @@ const ROADS = [
   { x: 0, y: 376, w: 640, h: 36 },
 ];
 
-const BEAM_R = 132;
+const BEAM_R = 88;
+const CONE_LEN = 260;
+const CONE_HALF = (22 * Math.PI) / 180;
 
 const keyed = (id: string) => ({ key: id });
 
@@ -43,15 +45,21 @@ export default function BlockPlan({ checkpoints, lit, path, label }: Props) {
   const clip = `${layer}-clip`;
   const focus = lit ? POINTS[lit] : null;
   const stops = (path ?? []).map((id) => POINTS[id]).filter(Boolean);
+  const aim = focus ? Math.atan2(320 - focus.y, 320 - focus.x) : 0;
+  const cone = [0, 1, 2]
+    .map((k) => {
+      if (k === 0) return '0,0';
+      const a = aim + (k === 1 ? -CONE_HALF : CONE_HALF);
+      return `${Math.round(Math.cos(a) * CONE_LEN)},${Math.round(Math.sin(a) * CONE_LEN)}`;
+    })
+    .join(' ');
   const line = stops.map((p) => `${p.x},${p.y}`).join(' ');
-  const inLight = (x: number, y: number) =>
-    focus ? Math.hypot(x - focus.x, y - focus.y) < BEAM_R - 24 : false;
 
   return (
     <svg
       className="plan"
       viewBox="0 0 640 640"
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio="xMidYMid meet"
       role="img"
       aria-label={label}
       style={
@@ -87,6 +95,7 @@ export default function BlockPlan({ checkpoints, lit, path, label }: Props) {
 
       {focus ? (
         <g className="plan-beam">
+          <polygon className="beam-cone" points={cone} />
           <g clipPath={`url(#${clip})`}>
             <circle className="beam-fill" cx="0" cy="0" r={BEAM_R} />
             {ROADS.map((r, i) => (
@@ -100,6 +109,7 @@ export default function BlockPlan({ checkpoints, lit, path, label }: Props) {
               />
             ))}
           </g>
+          <circle className="beam-ring" cx="0" cy="0" r={BEAM_R} />
         </g>
       ) : null}
 
@@ -109,19 +119,18 @@ export default function BlockPlan({ checkpoints, lit, path, label }: Props) {
         const p = POINTS[cp.id];
         if (!p) return null;
         const on = cp.id === lit;
-        const dark = inLight(p.x, p.y);
         return (
           <g {...keyed(cp.id)}>
             <circle
-              className={dark ? 'pos-mark pos-mark-dark' : 'pos-mark'}
+              className="pos-mark"
               cx={p.x}
               cy={p.y}
               r={on ? 9 : 6}
             />
-            <text className={dark ? 'pos-num pos-num-dark' : 'pos-num'} x={p.x + 16} y={p.y - 2}>
+            <text className="pos-num" x={p.x + 16} y={p.y - 2}>
               {i + 1}
             </text>
-            <text className={dark ? 'pos-time pos-time-dark' : 'pos-time'} x={p.x + 16} y={p.y + 18}>
+            <text className="pos-time" x={p.x + 16} y={p.y + 18}>
               {cp.hour}
             </text>
           </g>

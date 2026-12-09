@@ -39,7 +39,7 @@ export const formatAgo = (iso: string) => {
   const hours = Math.floor(diffMinutes / 60);
   if (hours < 24) {
     const minutes = diffMinutes % 60;
-    return minutes > 0 ? `${hours} j ${minutes} mnt` : `${hours} j`;
+    return minutes > 0 ? `${hours}j ${String(minutes).padStart(2, '0')}m` : `${hours} j`;
   }
 
   return `${Math.floor(hours / 24)} hr`;

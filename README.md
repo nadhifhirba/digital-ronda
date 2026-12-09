@@ -1,7 +1,7 @@
-# Digital Ronda
+# Ronda
 
-A night patrol board for an Indonesian neighbourhood: one torch beam on a dark block plan, times
-around the rim, reports filed by the people walking.
+A night patrol board for an Indonesian neighbourhood: one sodium-lamp beam on a dark block plan, times
+at every post, reports filed by the people walking.
 
 ![Dasbor Digital Ronda](public/readme/hero.png)
 
@@ -14,7 +14,7 @@ around the rim, reports filed by the people walking.
   enters the feed.
 - `/komunitas` the resident feed, announcements from the post, and the night roster.
 
-The plan on the dashboard is a live control: pick a post from the rail and the beam moves to it.
+The plan is a live control: pick a post on the dashboard and the beam moves to it; on `/lapor` the same plan fills the location field.
 
 ## Run it
 
@@ -30,5 +30,4 @@ Or `npm run build && npm start` for the production build.
 Data is sample data held in memory in `src/lib/store.ts`; a reload starts over, nothing leaves the
 browser and no notification reaches anyone. The emergency button records a line locally and says so.
 
-Built with Next.js 16, React 19, Tailwind 4 and Zustand. Type: Barlow Condensed, Hanken Grotesk,
-JetBrains Mono, all through `next/font`.
+Built with Next.js 16, React 19, Tailwind 4 and Zustand. Type: Chivo (900 for display, 400 to 600 for text) and Chivo Mono for times, through `next/font`.

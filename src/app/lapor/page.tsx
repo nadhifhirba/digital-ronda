@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { BellRing, Flame, ShieldAlert, TriangleAlert } from 'lucide-react';
+import PostPicker from '@/components/post-picker';
 import { useDigitalRondaStore, type ReportType } from '@/lib/store';
 import { formatAgo } from '@/lib/format';
 
@@ -22,7 +23,7 @@ const label: Record<ReportType, string> = {
 const stateClass: Record<string, string> = {
   baru: 'state state-new',
   diproses: 'state state-progress',
-  selesai: 'state state-ok',
+  selesai: 'state state-closed',
 };
 
 const stateLabel: Record<string, string> = {
@@ -154,6 +155,7 @@ export default function LaporPage() {
               name="foto"
               type="url"
               inputMode="url"
+              placeholder="https://"
               value={photoUrl}
               onChange={(event) => setPhotoUrl(event.target.value)}
             />
@@ -180,9 +182,14 @@ export default function LaporPage() {
         </form>
 
         <section>
+          <PostPicker
+            label="Peta blok RW 08, pilih pos terdekat dari kejadian"
+            hint="Pilih pos terdekat; kolom lokasi terisi otomatis."
+            onPick={(post) => setLocation(`${post.location}, dekat ${post.name}`)}
+          />
           <div className="section-head">
             <h2>Tiga laporan terakhir</h2>
-            <span className="note">{reports.length} laporan tercatat</span>
+            <span className="note">dari {reports.length} laporan tercatat</span>
           </div>
           <ol className="feed">
             {latest.map((report) => (
