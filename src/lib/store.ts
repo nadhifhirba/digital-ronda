@@ -63,7 +63,7 @@ const createId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8
 export const initialCheckpoints: Checkpoint[] = [
   {
     id: 'cp-1',
-    name: 'Pos Ronda 1',
+    name: 'Pos 1',
     location: 'Jl. Melati Raya Blok A',
     lat: -6.2148,
     lng: 106.8454,
@@ -73,7 +73,7 @@ export const initialCheckpoints: Checkpoint[] = [
   },
   {
     id: 'cp-2',
-    name: 'Pos Ronda 2',
+    name: 'Pos 2',
     location: 'Jl. Kenanga 02',
     lat: -6.2162,
     lng: 106.8471,
@@ -83,7 +83,7 @@ export const initialCheckpoints: Checkpoint[] = [
   },
   {
     id: 'cp-3',
-    name: 'Pos Ronda 3',
+    name: 'Pos 3',
     location: 'Gang Dahlia Timur',
     lat: -6.2181,
     lng: 106.8447,
@@ -93,7 +93,7 @@ export const initialCheckpoints: Checkpoint[] = [
   },
   {
     id: 'cp-4',
-    name: 'Pos Ronda 4',
+    name: 'Pos 4',
     location: 'Perum Cempaka Indah',
     lat: -6.2129,
     lng: 106.8489,
@@ -103,7 +103,7 @@ export const initialCheckpoints: Checkpoint[] = [
   },
   {
     id: 'cp-5',
-    name: 'Pos Ronda 5',
+    name: 'Pos 5',
     location: 'Jl. Mawar Asri Ujung',
     lat: -6.2194,
     lng: 106.8428,
@@ -180,7 +180,7 @@ export const patrolRoutes = [
   {
     id: 'route-1',
     name: 'Rute Utara',
-    route: 'Pos Ronda 1 → Pos Ronda 3 → Pos Ronda 5',
+    route: 'Pos 1 → Pos 3 → Pos 5',
     stops: ['cp-1', 'cp-3', 'cp-5'],
     distance: '2,8 km',
     duration: '35 menit',
@@ -189,7 +189,7 @@ export const patrolRoutes = [
   {
     id: 'route-2',
     name: 'Rute Tengah',
-    route: 'Pos Ronda 2 → Pos Ronda 4 → Pos Ronda 2',
+    route: 'Pos 2 → Pos 4 → Pos 2',
     stops: ['cp-2', 'cp-4', 'cp-2'],
     distance: '1,9 km',
     duration: '25 menit',
@@ -198,7 +198,7 @@ export const patrolRoutes = [
   {
     id: 'route-3',
     name: 'Rute Selatan',
-    route: 'Pos Ronda 5 → Gang Dahlia → Perum Cempaka',
+    route: 'Pos 5 → Gang Dahlia → Perum Cempaka',
     stops: ['cp-5', 'cp-4', 'cp-3'],
     distance: '3,1 km',
     duration: '40 menit',
@@ -236,11 +236,11 @@ export const useDigitalRondaStore = create<DigitalRondaStore>((set) => ({
     set((state) => ({ reports: [report, ...state.reports] }));
     return report;
   },
-  raiseEmergency: (location, officer = 'Sistem Panic') => {
+  raiseEmergency: (location, officer = 'Tombol darurat') => {
     const report: Report = {
       id: createId('panic'),
       type: 'keamanan',
-      description: 'Tombol panik ditekan. Mohon respons cepat ke lokasi warga.',
+      description: 'Tombol darurat ditekan. Mohon respons cepat ke lokasi warga.',
       location,
       reportedBy: officer,
       timestamp: new Date().toISOString(),

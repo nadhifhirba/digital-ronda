@@ -16,31 +16,19 @@ export const shortDateFormatter = new Intl.DateTimeFormat('id-ID', {
   year: 'numeric',
 });
 
+const NB = '\u00a0';
+
 export const formatRelativeTime = (iso: string) => {
   const diffMinutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
 
-  if (diffMinutes < 1) return 'Baru saja';
-  if (diffMinutes < 60) return `${diffMinutes} menit lalu`;
+  if (diffMinutes < 1) return 'baru saja';
+  if (diffMinutes < 60) return `${diffMinutes}${NB}menit${NB}lalu`;
 
   const hours = Math.floor(diffMinutes / 60);
-  const minutes = diffMinutes % 60;
-  if (hours < 24) return minutes > 0 ? `${hours} jam ${minutes} menit lalu` : `${hours} jam lalu`;
+  if (hours < 24) return `${hours}${NB}jam${NB}lalu`;
 
   const days = Math.floor(hours / 24);
-  return days === 1 ? '1 hari lalu' : `${days} hari lalu`;
+  return `${days}${NB}hari${NB}lalu`;
 };
 
-export const formatAgo = (iso: string) => {
-  const diffMinutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-
-  if (diffMinutes < 1) return 'baru';
-  if (diffMinutes < 60) return `${diffMinutes} mnt`;
-
-  const hours = Math.floor(diffMinutes / 60);
-  if (hours < 24) {
-    const minutes = diffMinutes % 60;
-    return minutes > 0 ? `${hours}j ${String(minutes).padStart(2, '0')}m` : `${hours} j`;
-  }
-
-  return `${Math.floor(hours / 24)} hr`;
-};
+export const formatAgo = formatRelativeTime;

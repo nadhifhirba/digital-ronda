@@ -28,8 +28,22 @@ export default function PatroliPage() {
     window.setTimeout(() => setNotice(''), 4000);
   };
 
+  const officerName = officer.trim();
+  const officerError = !officerName
+    ? 'Nama regu wajib diisi.'
+    : officerName.length < 3
+      ? 'Nama regu minimal 3 huruf.'
+      : officerName.length > 40
+        ? 'Nama regu maksimal 40 huruf.'
+        : '';
+  const [officerTouched, setOfficerTouched] = useState(false);
+
   const handleStart = () => {
-    const name = officer.trim() || 'Regu Malam';
+    if (officerError) {
+      setOfficerTouched(true);
+      return;
+    }
+    const name = officerName;
     startPatrol(`${picked.name}: ${picked.route}`, name);
     flash(`${name} mulai ${picked.name}. Tercatat di log putaran ini.`);
   };
@@ -37,7 +51,7 @@ export default function PatroliPage() {
   return (
     <div className="wrap">
       <section className="page-head">
-        <h1>Jalankan putaran malam</h1>
+        <h1>Jalankan patroli malam</h1>
         <p className="lede">
           Pilih rute, catat regu, tandai selesai saat kembali ke pos.
         </p>
@@ -72,12 +86,20 @@ export default function PatroliPage() {
               name="regu"
               value={officer}
               onChange={(event) => setOfficer(event.target.value)}
+              onBlur={() => setOfficerTouched(true)}
               autoComplete="name"
+              aria-invalid={Boolean(officerError && officerTouched)}
               aria-describedby="regu-hint"
             />
-            <span className="field-hint" id="regu-hint">
-              Nama ini dipakai saat patroli baru dimulai dan muncul di log.
-            </span>
+            {officerError && officerTouched ? (
+              <span className="field-error" id="regu-hint" role="alert">
+                {officerError}
+              </span>
+            ) : (
+              <span className="field-hint" id="regu-hint">
+                Nama ini muncul di log patroli.
+              </span>
+            )}
           </label>
 
           <div className="field">
@@ -103,11 +125,15 @@ export default function PatroliPage() {
           </div>
 
           <div className="form-foot">
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-primary" disabled={Boolean(officerError)}>
               <PlayCircle size={17} aria-hidden="true" />
               Mulai patroli
             </button>
-            <span className="note">Regu tercatat aktif sampai ditandai selesai.</span>
+            <span className="form-reason">
+              {officerError
+                ? `Belum bisa dimulai: ${officerError.charAt(0).toLowerCase()}${officerError.slice(1)}`
+                : 'Regu tercatat aktif sampai ditandai selesai.'}
+            </span>
           </div>
 
           {notice ? (
@@ -155,7 +181,7 @@ export default function PatroliPage() {
 
       <section className="section">
         <div className="section-head">
-          <h2>Log putaran</h2>
+          <h2>Log patroli</h2>
           <span className="note">{patrols.length} entri</span>
         </div>
         <table className="table">

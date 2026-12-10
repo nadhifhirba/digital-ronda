@@ -1,24 +1,14 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Chivo, Chivo_Mono } from 'next/font/google';
+import '@fontsource/chivo/latin-400.css';
+import '@fontsource/chivo/latin-600.css';
+import '@fontsource/chivo/latin-900.css';
+import '@fontsource/chivo-mono/latin-400.css';
+import '@fontsource/chivo-mono/latin-500.css';
 import './globals.css';
 import SiteNav from '@/components/site-nav';
 import Clock from '@/components/clock';
-
-const text = Chivo({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '900'],
-  variable: '--font-chivo',
-  display: 'swap',
-});
-
-const figures = Chivo_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  variable: '--font-chivo-mono',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: 'Ronda, jadwal dan laporan ronda RW 08',
@@ -34,20 +24,20 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="id" className={`${text.variable} ${figures.variable}`}>
+    <html lang="id">
       <body>
         <a className="skip" href="#main">
           Lewati ke konten
         </a>
         <header className="bar">
           <div className="bar-inner">
-            <Link href="/" className="wordmark" aria-label="Ronda, ke dasbor">
+            <Link href="/" className="wordmark" aria-label="Ronda, ke peta">
               <span className="kentongan" aria-hidden="true" />
               Ronda
             </Link>
             <SiteNav />
             <span className="bar-time">
-              WIB <Clock />
+              <Clock />
             </span>
           </div>
         </header>
@@ -59,7 +49,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             <p className="foot-emergency">
               Darurat nyata: <a href="tel:110">110</a> atau <a href="tel:112">112</a>
             </p>
-            <p className="foot-sample">Ronda RW 08. Data di layar ini contoh dan hanya hidup di sesi ini.</p>
+          </div>
+          <div className="foot-inner foot-sample">
+            <p>Ronda RW 08. Semua data di layar ini contoh dan hanya hidup di sesi ini.</p>
           </div>
         </footer>
       </body>

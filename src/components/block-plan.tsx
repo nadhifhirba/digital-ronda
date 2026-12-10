@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { Checkpoint } from '@/lib/store';
 
-const POINTS: Record<string, { x: number; y: number; letter: string }> = {
+export const POINTS: Record<string, { x: number; y: number; letter: string }> = {
   'cp-1': { x: 104, y: 120, letter: 'A' },
   'cp-2': { x: 352, y: 112, letter: 'B' },
   'cp-3': { x: 505, y: 190, letter: 'C' },
@@ -9,7 +9,7 @@ const POINTS: Record<string, { x: number; y: number; letter: string }> = {
   'cp-5': { x: 336, y: 508, letter: 'G' },
 };
 
-const BLOCKS = [
+export const BLOCKS = [
   { x: 32, y: 48, w: 196, h: 140, letter: 'A' },
   { x: 264, y: 32, w: 176, h: 156, letter: 'B' },
   { x: 472, y: 32, w: 136, h: 280, letter: 'C', c: true },
@@ -20,7 +20,7 @@ const BLOCKS = [
 ];
 
 // The gaps between blocks are the streets; inside the beam they read as dark lanes on lamp light.
-const ROADS = [
+export const ROADS = [
   { x: 228, y: 0, w: 36, h: 640 },
   { x: 440, y: 0, w: 32, h: 640 },
   { x: 0, y: 188, w: 640, h: 36 },

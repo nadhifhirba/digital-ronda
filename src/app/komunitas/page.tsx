@@ -14,7 +14,7 @@ const announcements = [
   {
     id: 'an-2',
     title: 'Senter cadangan dan peluit sudah tersedia',
-    text: 'Peralatan disimpan di loker pos utama supaya mudah diambil saat pergantian shift.',
+    text: 'Peralatan disimpan di loker pos utama supaya mudah diambil saat pergantian giliran.',
   },
   {
     id: 'an-3',
@@ -118,7 +118,7 @@ export default function KomunitasPage() {
                 Peran
               </th>
               <th scope="col" className="col-num">
-                Shift
+                Giliran
               </th>
             </tr>
           </thead>

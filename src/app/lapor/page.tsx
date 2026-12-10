@@ -40,7 +40,7 @@ export default function LaporPage() {
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
-  const [error, setError] = useState('');
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [notice, setNotice] = useState('');
 
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -54,15 +54,30 @@ export default function LaporPage() {
     [reports],
   );
 
+  const text = description.trim();
+  const place = location.trim();
+  const photo = photoUrl.trim();
+  const errors = {
+    deskripsi: !text
+      ? 'Deskripsi kejadian wajib diisi.'
+      : text.length < 10
+        ? `Terlalu singkat, tambah ${10 - text.length} huruf lagi.`
+        : text.length > 280
+          ? `Terlalu panjang, kurangi ${text.length - 280} huruf.`
+          : '',
+    lokasi: !place ? 'Lokasi wajib diisi.' : place.length > 80 ? 'Lokasi maksimal 80 huruf.' : '',
+    foto: photo && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(photo) ? 'Tautan harus diawali https:// dan berupa alamat lengkap.' : '',
+  };
+  const firstError = errors.deskripsi || errors.lokasi || errors.foto;
+  const show = (field: keyof typeof errors, value: string) => (touched[field] || value.length > 0 ? errors[field] : '');
+  const touch = (field: string) => setTouched((current) => ({ ...current, [field]: true }));
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const text = description.trim();
-    const place = location.trim();
-
-    if (!text || !place) {
-      setError('Isi deskripsi dan lokasi dulu, dua kolom itu yang dibaca pos ronda.');
-      if (!text) descriptionRef.current?.focus();
-      else locationRef.current?.focus();
+    if (firstError) {
+      setTouched({ deskripsi: true, lokasi: true, foto: true });
+      if (errors.deskripsi) descriptionRef.current?.focus();
+      else if (errors.lokasi) locationRef.current?.focus();
       return;
     }
 
@@ -71,13 +86,13 @@ export default function LaporPage() {
       description: text,
       location: place,
       reportedBy: 'Warga Digital',
-      photoUrl: photoUrl.trim() || undefined,
+      photoUrl: photo || undefined,
     });
 
     setDescription('');
     setLocation('');
     setPhotoUrl('');
-    setError('');
+    setTouched({});
     setNotice('Laporan masuk ke feed warga di halaman ini.');
     window.setTimeout(() => setNotice(''), 5000);
   };
@@ -124,12 +139,20 @@ export default function LaporPage() {
               name="deskripsi"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
+              onBlur={() => touch('deskripsi')}
+              aria-invalid={Boolean(show('deskripsi', description))}
               aria-describedby="deskripsi-hint"
               placeholder="Contoh: dua orang membuka pagar kosong di Blok C sekitar pukul 01.30."
             />
-            <span className="field-hint" id="deskripsi-hint">
-              Sebutkan apa yang terjadi dan kapan. Satu atau dua kalimat cukup.
-            </span>
+            {show('deskripsi', description) ? (
+              <span className="field-error" id="deskripsi-hint" role="alert">
+                {show('deskripsi', description)}
+              </span>
+            ) : (
+              <span className="field-hint" id="deskripsi-hint">
+                Sebutkan apa yang terjadi dan kapan. Satu atau dua kalimat cukup.
+              </span>
+            )}
           </label>
 
           <label className="field">
@@ -140,12 +163,20 @@ export default function LaporPage() {
               name="lokasi"
               value={location}
               onChange={(event) => setLocation(event.target.value)}
+              onBlur={() => touch('lokasi')}
+              aria-invalid={Boolean(show('lokasi', location))}
               aria-describedby="lokasi-hint"
-              placeholder="Blok C, dekat Pos Ronda 3"
+              placeholder="Blok C, dekat Pos 3"
             />
-            <span className="field-hint" id="lokasi-hint">
-              Nama blok, nomor rumah, atau pos terdekat.
-            </span>
+            {show('lokasi', location) ? (
+              <span className="field-error" id="lokasi-hint" role="alert">
+                {show('lokasi', location)}
+              </span>
+            ) : (
+              <span className="field-hint" id="lokasi-hint">
+                Nama blok, nomor rumah, atau pos terdekat.
+              </span>
+            )}
           </label>
 
           <label className="field">
@@ -155,25 +186,32 @@ export default function LaporPage() {
               name="foto"
               type="url"
               inputMode="url"
-              placeholder="https://"
+              placeholder="https://contoh.id/foto.jpg"
               value={photoUrl}
               onChange={(event) => setPhotoUrl(event.target.value)}
+              onBlur={() => touch('foto')}
+              aria-invalid={Boolean(show('foto', photoUrl))}
             />
-            <span className="field-hint">Kosongkan bila keadaan tidak aman untuk memotret.</span>
+            {show('foto', photoUrl) ? (
+              <span className="field-error" role="alert">
+                {show('foto', photoUrl)}
+              </span>
+            ) : (
+              <span className="field-hint">Kosongkan bila keadaan tidak aman untuk memotret.</span>
+            )}
           </label>
 
           <div className="form-foot">
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-primary" disabled={Boolean(firstError)}>
               Kirim laporan
             </button>
-            <span className="note">Masuk ke feed di halaman ini, belum terkirim ke pos ronda.</span>
+            <span className="form-reason">
+              {firstError
+                ? `Belum bisa dikirim: ${firstError.charAt(0).toLowerCase()}${firstError.slice(1)}`
+                : 'Masuk ke feed di halaman ini, belum terkirim ke pos.'}
+            </span>
           </div>
 
-          {error ? (
-            <p className="notice notice-bad" role="alert">
-              {error}
-            </p>
-          ) : null}
           {notice ? (
             <p className="notice" role="status">
               {notice}

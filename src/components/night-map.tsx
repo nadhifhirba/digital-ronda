@@ -1,0 +1,177 @@
+'use client';
+
+import { useSyncExternalStore, type CSSProperties, type KeyboardEvent } from 'react';
+import type { Checkpoint } from '@/lib/store';
+import { BLOCKS, POINTS } from '@/components/block-plan';
+
+const FAR_BLOCKS = [
+  { x: -540, y: -120, w: 210, h: 308 },
+  { x: -294, y: -120, w: 290, h: 308 },
+  { x: -540, y: 224, w: 210, h: 152 },
+  { x: -294, y: 224, w: 290, h: 152 },
+  { x: -540, y: 412, w: 210, h: 340 },
+  { x: -294, y: 412, w: 290, h: 340 },
+  { x: 644, y: 32, w: 160, h: 576 },
+];
+
+const FAR_ROADS = [
+  { x: -600, y: 188, w: 1500, h: 36 },
+  { x: -600, y: 376, w: 1500, h: 36 },
+  { x: 228, y: -200, w: 36, h: 1100 },
+  { x: 440, y: -200, w: 32, h: 1100 },
+  { x: -330, y: -200, w: 36, h: 1100 },
+];
+
+const VIEWS = {
+  wide: { box: '-560 -90 1240 775', scale: 1440 / 1240, ring: 88, aspect: 'xMidYMid slice' },
+  narrow: { box: '10 -125 620 1342', scale: 390 / 620, ring: 100, aspect: 'xMidYMin slice' },
+} as const;
+
+const NARROW = '(max-width: 46rem)';
+const subscribe = (onChange: () => void) => {
+  const query = window.matchMedia(NARROW);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+
+type Props = {
+  checkpoints: Checkpoint[];
+  lit: string;
+  onPick: (id: string) => void;
+  label: string;
+};
+
+export default function NightMap({ checkpoints, lit, onPick, label }: Props) {
+  const narrow = useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(NARROW).matches,
+    () => false,
+  );
+  const view = narrow ? VIEWS.narrow : VIEWS.wide;
+  const u = 1 / view.scale;
+  const focus = POINTS[lit] ?? POINTS['cp-3'];
+  const litPost = checkpoints.find((c) => c.id === lit);
+  const aim = Math.atan2(320 - focus.y, 320 - focus.x);
+  const half = (15 * Math.PI) / 180;
+  const cone = [
+    '0,0',
+    ...[-half, half].map((d) => `${Math.round(Math.cos(aim + d) * 220)},${Math.round(Math.sin(aim + d) * 220)}`),
+  ].join(' ');
+  const trail = [...checkpoints]
+    .sort((a, b) => a.hour.localeCompare(b.hour))
+    .map((c) => POINTS[c.id])
+    .filter(Boolean)
+    .map((p) => `${p.x},${p.y}`)
+    .join(' ');
+  const hit = 22 * u;
+
+  const onKey = (id: string) => (event: KeyboardEvent<SVGGElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onPick(id);
+    }
+  };
+
+  return (
+    <svg
+      className="night-map"
+      viewBox={view.box}
+      preserveAspectRatio={view.aspect}
+      role="group"
+      aria-label={label}
+      style={{ '--bx': `${focus.x}px`, '--by': `${focus.y}px` } as CSSProperties}
+    >
+      <defs>
+        <clipPath id="night-beam-clip">
+          <circle cx="0" cy="0" r={view.ring} />
+        </clipPath>
+        <g id="night-blocks">
+          {FAR_BLOCKS.map((b, i) => (
+            <rect key={`far-${i}`} className="map-far" x={b.x} y={b.y} width={b.w} height={b.h} />
+          ))}
+          {BLOCKS.map((b) => (
+            <g key={b.letter}>
+              <rect
+                className={b.c ? 'plan-block plan-block-c' : 'plan-block'}
+                x={b.x}
+                y={b.y}
+                width={b.w}
+                height={b.h}
+              />
+            </g>
+          ))}
+        </g>
+      </defs>
+
+      <use href="#night-blocks" />
+
+      <polyline className="map-trail" points={trail} />
+
+      <g className="map-beam">
+        <polygon className="beam-cone" points={cone} />
+        <g clipPath="url(#night-beam-clip)">
+          <circle className="beam-fill" cx="0" cy="0" r={view.ring} />
+          <g className="map-counter">
+          {FAR_ROADS.map((r, i) => (
+              <rect
+                key={`road-${i}`}
+                className="beam-road"
+                x={r.x}
+                y={r.y}
+                width={r.w}
+                height={r.h}
+              />
+            ))}
+          </g>
+        </g>
+        <circle className="beam-ring" cx="0" cy="0" r={view.ring} />
+        {litPost ? (
+          <text
+            className="beam-tag"
+            x="0"
+            y={-view.ring - 10 * u}
+            textAnchor="middle"
+            style={{ fontSize: 16 * u }}
+          >
+            {litPost.name}
+          </text>
+        ) : null}
+      </g>
+
+      <g className="map-letters" aria-hidden="true">
+        {BLOCKS.map((b) => (
+          <text key={b.letter} className="plan-letter" x={b.x + 12} y={b.y + 8 + 16 * u} style={{ fontSize: 16 * u }}>
+            {b.c ? 'Blok C' : `Blok ${b.letter}`}
+          </text>
+        ))}
+        <text className="plan-letter plan-letter-far" x={-520} y={-20 + 16 * u} style={{ fontSize: 16 * u }}>
+          RW 07
+        </text>
+      </g>
+
+      {checkpoints.map((cp) => {
+        const p = POINTS[cp.id];
+        if (!p) return null;
+        const on = cp.id === lit;
+        return (
+          <g
+            key={cp.id}
+            className="map-post"
+            role="button"
+            tabIndex={0}
+            aria-pressed={on}
+            aria-label={`${cp.name}, jam ${cp.hour}, ${cp.location}`}
+            onClick={() => onPick(cp.id)}
+            onKeyDown={onKey(cp.id)}
+          >
+            <circle className="map-hit" cx={p.x} cy={p.y} r={hit} />
+            <circle className={on ? 'pos-mark pos-mark-lit' : 'pos-mark'} cx={p.x} cy={p.y} r={(on ? 9 : 6) * Math.max(u, 1)} />
+            <text className="pos-time" x={p.x + 16 * u} y={p.y + 5 * u} style={{ fontSize: 16 * u }}>
+              {cp.hour}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
