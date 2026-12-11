@@ -3,17 +3,20 @@ export const dateTimeFormatter = new Intl.DateTimeFormat('id-ID', {
   month: 'short',
   hour: '2-digit',
   minute: '2-digit',
+  timeZone: 'Asia/Jakarta',
 });
 
 export const timeFormatter = new Intl.DateTimeFormat('id-ID', {
   hour: '2-digit',
   minute: '2-digit',
+  timeZone: 'Asia/Jakarta',
 });
 
 export const shortDateFormatter = new Intl.DateTimeFormat('id-ID', {
   day: '2-digit',
   month: 'short',
   year: 'numeric',
+  timeZone: 'Asia/Jakarta',
 });
 
 const NB = '\u00a0';
@@ -32,3 +35,5 @@ export const formatRelativeTime = (iso: string) => {
 };
 
 export const formatAgo = formatRelativeTime;
+
+export const formatClock = (iso: string) => timeFormatter.format(new Date(iso)).replace(':', '.');

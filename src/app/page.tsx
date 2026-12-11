@@ -6,8 +6,10 @@ import { Phone, Siren } from 'lucide-react';
 import Clock from '@/components/clock';
 import NightMap from '@/components/night-map';
 import ReportFeed from '@/components/report-feed';
+import MutasiBook from '@/components/mutasi-book';
+import useNow from '@/components/use-now';
 import { POINTS } from '@/components/block-plan';
-import { overdueMinutes, patrolRoutes, putaran, sortReports, useDigitalRondaStore } from '@/lib/store';
+import { formatSpan, overdueMinutes, patrolRoutes, shiftState, sortReports, useDigitalRondaStore } from '@/lib/store';
 import { formatAgo } from '@/lib/format';
 
 const SWEEP_MS = 4200;
@@ -62,6 +64,9 @@ export default function DashboardPage() {
   const [sweeping, setSweeping] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const [panicSeconds, setPanicSeconds] = useState(0);
+  const now = useNow();
+  const shift = now === null ? null : shiftState(now);
+  const day = shift?.kind === 'siang';
 
   useEffect(() => {
     if (panicSeconds <= 0) return;
@@ -92,15 +97,17 @@ export default function DashboardPage() {
 
   return (
     <>
-      <section className="stage" aria-labelledby="stage-title">
-        <NightMap
-          checkpoints={checkpoints}
-          lit={lit}
-          onPick={pick}
-          label="Peta blok RW 08 dengan lima pos ronda. Pilih pos untuk menyorotkan senter."
-        />
+      <section className="stage" aria-labelledby="stage-title" data-time={day ? 'siang' : 'malam'}>
+        <div className="stage-map">
+          <NightMap
+            checkpoints={checkpoints}
+            lit={lit}
+            onPick={pick}
+            label="Peta blok RW 08 dengan lima pos ronda. Pilih pos untuk menyorotkan senter."
+          />
 
-        <Legend />
+          <Legend />
+        </div>
 
         <dl className="stage-count">
           <div>
@@ -121,7 +128,7 @@ export default function DashboardPage() {
 
         <div className="stage-copy">
           <h1 id="stage-title" className="reveal">
-            <span className="h1-lead">Senter menyala di</span>
+            <span className="h1-lead">{day ? 'Rekap ronda semalam di' : 'Senter menyala di'}</span>
             <span className="h1-big">Blok&nbsp;{block}</span>
           </h1>
 
@@ -145,75 +152,94 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          {panicSeconds > 0 ? (
-            <div className="panic" aria-live="assertive">
-              <div className="panic-head">
-                <span className="panic-title">Darurat tercatat di perangkat ini</span>
-                <span className="panic-count">{panicSeconds}</span>
-              </div>
-              <p className="note">Belum ada notifikasi yang keluar ke pos. Untuk kejadian nyata, telepon sekarang.</p>
-              <div className="panic-actions">
-                <a href="tel:110" className="btn btn-outline btn-call">
-                  <Phone size={18} aria-hidden="true" />
-                  Polisi 110
-                </a>
-                <a href="tel:112" className="btn btn-outline btn-call">
-                  <Phone size={18} aria-hidden="true" />
-                  Darurat 112
-                </a>
-                <button type="button" className="btn btn-outline" onClick={() => setPanicSeconds(0)}>
-                  Tutup
-                </button>
-              </div>
-            </div>
-          ) : confirming ? (
-            <div className="confirm" role="alertdialog" aria-labelledby="confirm-title">
-              <p id="confirm-title" className="confirm-title">
-                Catat darurat di {litPost.name}, Blok {block}?
-              </p>
-              <div className="actions">
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={() => {
-                    raiseEmergency(`Blok ${block}, dekat ${litPost.name}`);
-                    setConfirming(false);
-                    setPanicSeconds(30);
-                  }}
-                >
-                  <Siren size={18} aria-hidden="true" />
-                  Ya, aktifkan
-                </button>
-                <button type="button" className="btn btn-outline" onClick={() => setConfirming(false)}>
-                  Batal
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="sos">
-              <button type="button" className="btn btn-danger" onClick={() => setConfirming(true)}>
-                <Siren size={18} aria-hidden="true" />
-                Aktifkan darurat
-              </button>
-              <p className="sos-call">
-                Kejadian nyata? Telepon <a href="tel:110">110</a> atau <a href="tel:112">112</a>
-              </p>
-            </div>
-          )}
-
-          <p className="stage-status">
+          <p className="stage-status" suppressHydrationWarning>
             <span className="stage-clock">
               <Clock />,{' '}
             </span>
-            {putaran.label}, jadwal jaga {putaran.from} sampai {putaran.to}&nbsp;WIB
+            {shift === null
+              ? 'Jadwal jaga pukul 23.00 sampai 04.00 WIB.'
+              : shift.kind === 'jaga'
+                ? `${shift.slot.label} berjalan, ${shift.slot.regu} jaga ${shift.slot.from} sampai ${shift.slot.to} WIB, selesai ${formatSpan(shift.minutesLeft)} lagi.`
+                : `Siang hari, pos belum dijaga. Ronda mulai ${shift.first.from} WIB, ${formatSpan(shift.minutesToStart)} lagi, dibuka ${shift.first.regu}.`}
           </p>
+
+          <section className="sos-zone" aria-labelledby="sos-title">
+            <h2 id="sos-title" className="sos-label">
+              Keadaan darurat
+            </h2>
+            {panicSeconds > 0 ? (
+              <div className="panic" aria-live="assertive">
+                <div className="panic-head">
+                  <span className="panic-title">Darurat tercatat di perangkat ini</span>
+                  <span className="panic-count">{panicSeconds}</span>
+                </div>
+                <p className="note">Belum ada notifikasi yang keluar ke pos. Untuk kejadian nyata, telepon sekarang.</p>
+                <div className="panic-actions">
+                  <a href="tel:110" className="btn btn-outline btn-call">
+                    <Phone size={18} aria-hidden="true" />
+                    Polisi 110
+                  </a>
+                  <a href="tel:112" className="btn btn-outline btn-call">
+                    <Phone size={18} aria-hidden="true" />
+                    Darurat 112
+                  </a>
+                  <button type="button" className="btn btn-outline" onClick={() => setPanicSeconds(0)}>
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            ) : confirming ? (
+              <div className="confirm" role="alertdialog" aria-labelledby="confirm-title">
+                <p id="confirm-title" className="confirm-title">
+                  Catat darurat di {litPost.name}, Blok {block}?
+                </p>
+                <div className="actions">
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() => {
+                      raiseEmergency(`Blok ${block}, dekat ${litPost.name}`);
+                      setConfirming(false);
+                      setPanicSeconds(30);
+                    }}
+                  >
+                    <Siren size={18} aria-hidden="true" />
+                    Ya, aktifkan
+                  </button>
+                  <button type="button" className="btn btn-outline" onClick={() => setConfirming(false)}>
+                    Batal
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="sos">
+                <button type="button" className="btn btn-sos" onClick={() => setConfirming(true)}>
+                  <Siren size={18} aria-hidden="true" />
+                  Aktifkan darurat
+                </button>
+                <p className="sos-call">
+                  Kejadian nyata? Telepon <a href="tel:110">110</a> atau <a href="tel:112">112</a>
+                </p>
+              </div>
+            )}
+          </section>
         </div>
       </section>
 
       <div className="wrap">
+        {now !== null ? (
+          <section className="section">
+            <div className="section-head">
+              <h2>{day ? 'Rekap untuk grup warga' : 'Serah terima regu'}</h2>
+              <span className="note">Ditulis otomatis dari pos, patroli, dan laporan di perangkat ini</span>
+            </div>
+            <MutasiBook now={now} />
+          </section>
+        ) : null}
+
         <section className="section">
           <div className="section-head">
-            <h2>Rute malam ini</h2>
+            <h2>{day ? 'Rute malam nanti' : 'Rute malam ini'}</h2>
             <Link href="/patroli" className="link">
               Atur patroli
             </Link>
@@ -222,7 +248,7 @@ export default function DashboardPage() {
             {patrolRoutes.map((route) => {
               const running = activePatrols.filter((p) => p.route.startsWith(route.name));
               const late = running.some((p) => overdueMinutes(p) > 0);
-              const state = late ? 'Lewat waktu' : running.length > 0 ? 'Berjalan' : 'Menunggu';
+              const state = late ? 'Lewat waktu' : running.length > 0 ? 'Berjalan' : day ? 'Mulai 23.00' : 'Menunggu';
               const cls = late ? 'state state-late' : running.length > 0 ? 'state state-ok' : 'state state-idle';
               return (
                 <div key={route.id} className="row row-route">

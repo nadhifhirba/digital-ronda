@@ -56,8 +56,38 @@ type DigitalRondaStore = {
   markCheckpointChecked: (checkpointId: string, checkedBy: string) => void;
 };
 
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const WIB = 7 * HOUR;
+
+export const wibMinutes = (at: number) => {
+  const local = new Date(at + WIB);
+  return local.getUTCHours() * 60 + local.getUTCMinutes();
+};
+
+const clockMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split('.').map(Number);
+  return h * 60 + m;
+};
+
+const SHIFT_START = clockMinutes('23.00');
+const SHIFT_END = clockMinutes('04.00');
+
+export const onShift = (at: number) => {
+  const m = wibMinutes(at);
+  return m >= SHIFT_START || m < SHIFT_END;
+};
+
+const seedAnchor = (at: number) => {
+  if (onShift(at)) return at;
+  const midnight = Math.floor((at + WIB) / DAY) * DAY - WIB;
+  return midnight + 2 * HOUR;
+};
+
 const now = Date.now();
-const minutesAgo = (minutes: number) => new Date(now - minutes * 60 * 1000).toISOString();
+const anchor = seedAnchor(now);
+const seedNight = anchor === now;
+const minutesAgo = (minutes: number) => new Date(anchor - minutes * 60 * 1000).toISOString();
 
 const createId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
 
@@ -159,14 +189,14 @@ export const initialPatrols: Patrol[] = [
     officer: 'Budi & Fajar',
     route: 'Rute Utara: Pos 1 → Pos 3 → Pos 5',
     startTime: minutesAgo(22),
-    status: 'aktif',
+    status: seedNight ? 'aktif' : 'selesai',
   },
   {
     id: 'pt-2',
     officer: 'Rizal',
     route: 'Rute Tengah: Pos 2 → Pos 4 → Pos 2',
     startTime: minutesAgo(58),
-    status: 'aktif',
+    status: seedNight ? 'aktif' : 'selesai',
   },
   {
     id: 'pt-3',
@@ -220,7 +250,39 @@ export const jadwalJaga = {
   ],
 };
 
-export const putaran = jadwalJaga.putaran[1];
+export type Putaran = (typeof jadwalJaga.putaran)[number];
+
+export type ShiftState =
+  | { kind: 'jaga'; slot: Putaran; next: Putaran | null; minutesLeft: number }
+  | { kind: 'siang'; first: Putaran; minutesToStart: number };
+
+const untilClock = (from: number, to: number) => (to - from + 24 * 60) % (24 * 60);
+
+export const shiftState = (at: number): ShiftState => {
+  const m = wibMinutes(at);
+  if (!onShift(at)) {
+    return { kind: 'siang', first: jadwalJaga.putaran[0], minutesToStart: untilClock(m, SHIFT_START) };
+  }
+  const index = jadwalJaga.putaran.findIndex((p) => {
+    const from = clockMinutes(p.from);
+    const to = clockMinutes(p.to);
+    return from < to ? m >= from && m < to : m >= from || m < to;
+  });
+  const slot = jadwalJaga.putaran[Math.max(0, index)];
+  return {
+    kind: 'jaga',
+    slot,
+    next: jadwalJaga.putaran[index + 1] ?? null,
+    minutesLeft: untilClock(m, clockMinutes(slot.to)),
+  };
+};
+
+export const formatSpan = (minutes: number) => {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} menit`;
+  return m === 0 ? `${h} jam` : `${h} jam ${m} menit`;
+};
 
 const giliran = (id?: number) => {
   const slot = jadwalJaga.putaran.find((p) => p.id === id);

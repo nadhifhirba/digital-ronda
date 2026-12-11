@@ -1,0 +1,114 @@
+import { formatClock } from '@/lib/format';
+import { jadwalJaga, overdueMinutes, routeOf, shiftState, type Checkpoint, type Patrol, type Report } from '@/lib/store';
+
+const HOUR = 60 * 60 * 1000;
+const WIB = 7 * HOUR;
+
+const dayLabel = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'Asia/Jakarta',
+});
+const dayShort = new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', timeZone: 'Asia/Jakarta' });
+
+const clean = (text: string) => text.replace(/,/g, '').replace(/\.$/, '');
+
+const shiftStart = (at: number) => {
+  const local = at + WIB;
+  const dayStart = Math.floor(local / (24 * HOUR)) * 24 * HOUR - WIB;
+  const tonight = dayStart + 23 * HOUR;
+  return tonight <= at ? tonight : tonight - 24 * HOUR;
+};
+
+export type Mutasi = { title: string; lines: { label: string; text: string; tone?: 'warn' }[]; stamp: string };
+
+export function buildMutasi(
+  { checkpoints, patrols, reports }: { checkpoints: Checkpoint[]; patrols: Patrol[]; reports: Report[] },
+  at: number,
+): Mutasi {
+  const shift = shiftState(at);
+  const since = shiftStart(at);
+  const nightPatrols = patrols.filter((p) => new Date(p.startTime).getTime() >= since);
+  const lines: Mutasi['lines'] = [];
+
+  const title =
+    shift.kind === 'jaga'
+      ? `Mutasi jaga RW 08, ${clean(dayLabel.format(at))}, ${shift.slot.label} (${shift.slot.from} sampai ${shift.slot.to})`
+      : `Rekap ronda RW 08, malam ${clean(dayShort.format(since))} ke ${clean(dayLabel.format(at))}`;
+
+  const checked = checkpoints.filter((c) => c.lastChecked && new Date(c.lastChecked).getTime() >= since - 2 * HOUR);
+  const waiting = checkpoints.filter((c) => !checked.includes(c));
+  lines.push({
+    label: 'Pos',
+    text:
+      `${checked.length} dari ${checkpoints.length} sudah dicek` +
+      (checked.length ? `: ${checked.map((c) => `${c.name} (${c.checkedBy}, ${formatClock(c.lastChecked!)})`).join(', ')}` : '') +
+      '.',
+  });
+  if (waiting.length) {
+    lines.push({
+      label: 'Belum',
+      text: `${waiting.map((c) => `${c.name} (giliran ${c.checkedBy}, jadwal ${c.hour})`).join(', ')}.`,
+      tone: shift.kind === 'siang' ? 'warn' : undefined,
+    });
+  }
+
+  const running = nightPatrols.filter((p) => p.status === 'aktif');
+  const finished = nightPatrols.filter((p) => p.status === 'selesai');
+  if (running.length) {
+    lines.push({
+      label: 'Patroli',
+      text: `${running
+        .map((p) => {
+          const late = overdueMinutes(p, at);
+          return `${routeOf(p)?.name ?? p.route} oleh ${p.officer} sejak ${formatClock(p.startTime)}${late > 0 ? `, lewat ${late} menit dari jadwal` : ''}`;
+        })
+        .join('; ')}.`,
+      tone: running.some((p) => overdueMinutes(p, at) > 0) ? 'warn' : undefined,
+    });
+  }
+  lines.push({
+    label: running.length ? 'Selesai' : 'Patroli',
+    text: finished.length
+      ? `${finished.map((p) => `${routeOf(p)?.name ?? p.route} (${p.officer}, ${formatClock(p.startTime)})`).join(', ')}.`
+      : running.length
+        ? 'Belum ada rute yang selesai.'
+        : 'Belum ada patroli tercatat sejak pukul 23.00.',
+  });
+
+  const fresh = reports.filter((r) => r.status === 'baru');
+  const panic = reports.filter((r) => r.id.startsWith('panic') && new Date(r.timestamp).getTime() >= since);
+  if (panic.length) {
+    lines.push({
+      label: 'Darurat',
+      text: `Tombol darurat ditekan ${panic.length} kali, terakhir ${formatClock(panic[0].timestamp)} di ${panic[0].location}.`,
+      tone: 'warn',
+    });
+  }
+  lines.push({
+    label: 'Laporan',
+    text: fresh.length
+      ? `${fresh.length} belum ditangani: ${fresh
+          .slice(0, 3)
+          .map((r) => `${r.location} (${formatClock(r.timestamp)})`)
+          .join(', ')}${fresh.length > 3 ? `, dan ${fresh.length - 3} lagi` : ''}.`
+      : 'Tidak ada laporan yang menunggu.',
+    tone: fresh.length ? 'warn' : undefined,
+  });
+
+  lines.push({
+    label: 'Serah',
+    text:
+      shift.kind === 'jaga'
+        ? shift.next
+          ? `Diserahkan ke ${shift.next.regu}, mulai ${shift.next.from} WIB.`
+          : `Putaran terakhir, pos ditutup ${jadwalJaga.to} WIB.`
+        : `Ronda berikutnya dibuka ${shift.first.regu}, pukul ${shift.first.from} WIB.`,
+  });
+
+  return { title, lines, stamp: `Dicatat ${formatClock(new Date(at).toISOString())} WIB` };
+}
+
+export const mutasiText = (m: Mutasi) =>
+  [`*${m.title}*`, ...m.lines.map((l) => `${l.label}: ${l.text}`), m.stamp].join('\n');
