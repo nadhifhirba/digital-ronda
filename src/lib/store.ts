@@ -84,128 +84,133 @@ const seedAnchor = (at: number) => {
   return midnight + 2 * HOUR;
 };
 
-const now = Date.now();
-const anchor = seedAnchor(now);
-const seedNight = anchor === now;
-const minutesAgo = (minutes: number) => new Date(anchor - minutes * 60 * 1000).toISOString();
 
 const createId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
 
-export const initialCheckpoints: Checkpoint[] = [
-  {
-    id: 'cp-1',
-    name: 'Pos 1',
-    location: 'Jl. Melati Raya Blok A',
-    lat: -6.2148,
-    lng: 106.8454,
-    lastChecked: minutesAgo(18),
-    checkedBy: 'Budi',
-    hour: '23.00',
-  },
-  {
-    id: 'cp-2',
-    name: 'Pos 2',
-    location: 'Jl. Kenanga 02',
-    lat: -6.2162,
-    lng: 106.8471,
-    lastChecked: minutesAgo(7),
-    checkedBy: 'Rizal',
-    hour: '01.00',
-  },
-  {
-    id: 'cp-3',
-    name: 'Pos 3',
-    location: 'Gang Dahlia Timur',
-    lat: -6.2181,
-    lng: 106.8447,
-    lastChecked: minutesAgo(33),
-    checkedBy: 'Maya',
-    hour: '02.00',
-  },
-  {
-    id: 'cp-4',
-    name: 'Pos 4',
-    location: 'Perum Cempaka Indah',
-    lat: -6.2129,
-    lng: 106.8489,
-    lastChecked: null,
-    checkedBy: 'Sari',
-    hour: '03.00',
-  },
-  {
-    id: 'cp-5',
-    name: 'Pos 5',
-    location: 'Jl. Mawar Asri Ujung',
-    lat: -6.2194,
-    lng: 106.8428,
-    lastChecked: null,
-    checkedBy: 'Fajar',
-    hour: '04.00',
-  },
-];
+export function seedState(at: number) {
+  const anchor = seedAnchor(at);
+  const seedNight = anchor === at;
+  const minutesAgo = (minutes: number) => new Date(anchor - minutes * 60 * 1000).toISOString();
 
-export const initialReports: Report[] = [
-  {
-    id: 'rp-1',
-    type: 'keamanan',
-    description: 'Motor tanpa plat lewat berulang kali di sekitar gerbang komplek setelah jam 1 pagi.',
-    location: 'Gerbang Utama RW 08',
-    reportedBy: 'Rina',
-    timestamp: minutesAgo(14),
-    status: 'diproses',
-  },
-  {
-    id: 'rp-2',
-    type: 'kebakaran',
-    description: 'Terlihat percikan dari kabel lampu teras rumah kosong di blok C.',
-    location: 'Blok C-12',
-    reportedBy: 'Andi',
-    timestamp: minutesAgo(41),
-    status: 'selesai',
-  },
-  {
-    id: 'rp-3',
-    type: 'kecelakaan',
-    description: 'Pengendara terpeleset di jalan basah dekat tikungan pos 3.',
-    location: 'Tikungan Pos 3',
-    reportedBy: 'Maya',
-    timestamp: minutesAgo(64),
-    status: 'diproses',
-  },
-  {
-    id: 'rp-4',
-    type: 'lainnya',
-    description: 'Lampu jalan padam di jalur belakang sehingga area terasa gelap.',
-    location: 'Jalur Belakang RT 04',
-    reportedBy: 'Warga RT 04',
-    timestamp: minutesAgo(89),
-    status: 'baru',
-  },
-];
+  const checkpoints: Checkpoint[] = [
+    {
+      id: 'cp-1',
+      name: 'Pos 1',
+      location: 'Jl. Melati Raya Blok A',
+      lat: -6.2148,
+      lng: 106.8454,
+      lastChecked: minutesAgo(18),
+      checkedBy: 'Budi',
+      hour: '23.00',
+    },
+    {
+      id: 'cp-2',
+      name: 'Pos 2',
+      location: 'Jl. Kenanga 02',
+      lat: -6.2162,
+      lng: 106.8471,
+      lastChecked: minutesAgo(7),
+      checkedBy: 'Rizal',
+      hour: '01.00',
+    },
+    {
+      id: 'cp-3',
+      name: 'Pos 3',
+      location: 'Gang Dahlia Timur',
+      lat: -6.2181,
+      lng: 106.8447,
+      lastChecked: minutesAgo(33),
+      checkedBy: 'Maya',
+      hour: '02.00',
+    },
+    {
+      id: 'cp-4',
+      name: 'Pos 4',
+      location: 'Perum Cempaka Indah',
+      lat: -6.2129,
+      lng: 106.8489,
+      lastChecked: null,
+      checkedBy: 'Sari',
+      hour: '03.00',
+    },
+    {
+      id: 'cp-5',
+      name: 'Pos 5',
+      location: 'Jl. Mawar Asri Ujung',
+      lat: -6.2194,
+      lng: 106.8428,
+      lastChecked: null,
+      checkedBy: 'Fajar',
+      hour: '04.00',
+    },
+  ];
 
-export const initialPatrols: Patrol[] = [
-  {
-    id: 'pt-1',
-    officer: 'Budi & Fajar',
-    route: 'Rute Utara: Pos 1 → Pos 3 → Pos 5',
-    startTime: minutesAgo(22),
-    status: seedNight ? 'aktif' : 'selesai',
-  },
-  {
-    id: 'pt-2',
-    officer: 'Rizal',
-    route: 'Rute Tengah: Pos 2 → Pos 4 → Pos 2',
-    startTime: minutesAgo(58),
-    status: seedNight ? 'aktif' : 'selesai',
-  },
-  {
-    id: 'pt-3',
-    officer: 'Sari & Maya',
-    route: 'Rute Selatan: Keliling gang timur',
-    startTime: minutesAgo(110),
-    status: 'selesai',
-  },
-];
+  const reports: Report[] = [
+    {
+      id: 'rp-1',
+      type: 'keamanan',
+      description: 'Motor tanpa plat lewat berulang kali di sekitar gerbang komplek setelah jam 1 pagi.',
+      location: 'Gerbang Utama RW 08',
+      reportedBy: 'Rina',
+      timestamp: minutesAgo(14),
+      status: 'diproses',
+    },
+    {
+      id: 'rp-2',
+      type: 'kebakaran',
+      description: 'Terlihat percikan dari kabel lampu teras rumah kosong di blok C.',
+      location: 'Blok C-12',
+      reportedBy: 'Andi',
+      timestamp: minutesAgo(41),
+      status: 'selesai',
+    },
+    {
+      id: 'rp-3',
+      type: 'kecelakaan',
+      description: 'Pengendara terpeleset di jalan basah dekat tikungan pos 3.',
+      location: 'Tikungan Pos 3',
+      reportedBy: 'Maya',
+      timestamp: minutesAgo(64),
+      status: 'diproses',
+    },
+    {
+      id: 'rp-4',
+      type: 'lainnya',
+      description: 'Lampu jalan padam di jalur belakang sehingga area terasa gelap.',
+      location: 'Jalur Belakang RT 04',
+      reportedBy: 'Warga RT 04',
+      timestamp: minutesAgo(89),
+      status: 'baru',
+    },
+  ];
+
+  const patrols: Patrol[] = [
+    {
+      id: 'pt-1',
+      officer: 'Budi & Fajar',
+      route: 'Rute Utara: Pos 1 → Pos 3 → Pos 5',
+      startTime: minutesAgo(22),
+      status: seedNight ? 'aktif' : 'selesai',
+    },
+    {
+      id: 'pt-2',
+      officer: 'Rizal',
+      route: 'Rute Tengah: Pos 2 → Pos 4 → Pos 2',
+      startTime: minutesAgo(58),
+      status: seedNight ? 'aktif' : 'selesai',
+    },
+    {
+      id: 'pt-3',
+      officer: 'Sari & Maya',
+      route: 'Rute Selatan: Keliling gang timur',
+      startTime: minutesAgo(110),
+      status: 'selesai',
+    },
+  ];
+  return { checkpoints, reports, patrols };
+}
+
+const PRERENDER_AT = Date.UTC(2026, 11, 10, 19, 0);
 
 export const patrolRoutes = [
   {
@@ -330,9 +335,7 @@ export const sortReports = (list: Report[]) => groupReports(list).flatMap((group
 export const useDigitalRondaStore = create<DigitalRondaStore>()(
   persist(
     (set) => ({
-      checkpoints: initialCheckpoints,
-      reports: initialReports,
-      patrols: initialPatrols,
+      ...seedState(PRERENDER_AT),
       submitReport: ({ type, description, location, reportedBy, photoUrl }) => {
         const report: Report = {
           id: createId('rp'),

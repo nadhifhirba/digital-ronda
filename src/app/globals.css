@@ -1208,7 +1208,9 @@ h3 { hyphens: none; overflow-wrap: normal; }
 .mutasi-status { flex: 1 1 100%; min-height: 1.5em; color: var(--color-ink-soft); }
 
 @media (max-width: 46rem) {
+  .stage-map { position: relative; }
   .stage-copy::before { content: none; }
+  .stage-map .legend { top: auto; bottom: var(--space-xs); right: var(--gutter); }
   .mutasi { padding: var(--space-md); }
   .mutasi-line { grid-template-columns: minmax(0, 1fr); gap: var(--space-3xs); }
   .mutasi-actions .btn { flex: 1 1 100%; }
