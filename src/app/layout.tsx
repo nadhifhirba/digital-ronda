@@ -9,6 +9,7 @@ import '@fontsource/chivo-mono/latin-500.css';
 import './globals.css';
 import SiteNav from '@/components/site-nav';
 import Clock from '@/components/clock';
+import StoreSync from '@/components/store-sync';
 
 export const metadata: Metadata = {
   title: 'Ronda, jadwal dan laporan ronda RW 08',
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="id">
       <body>
+        <StoreSync />
         <a className="skip" href="#main">
           Lewati ke konten
         </a>

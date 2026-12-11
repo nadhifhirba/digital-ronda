@@ -5,17 +5,10 @@ import Link from 'next/link';
 import { Phone, Siren } from 'lucide-react';
 import Clock from '@/components/clock';
 import NightMap from '@/components/night-map';
-import StatusPill from '@/components/status-pill';
+import ReportFeed from '@/components/report-feed';
 import { POINTS } from '@/components/block-plan';
 import { overdueMinutes, patrolRoutes, putaran, sortReports, useDigitalRondaStore } from '@/lib/store';
 import { formatAgo } from '@/lib/format';
-
-const typeLabel: Record<string, string> = {
-  keamanan: 'Keamanan',
-  kebakaran: 'Kebakaran',
-  kecelakaan: 'Kecelakaan',
-  lainnya: 'Lainnya',
-};
 
 const SWEEP_MS = 4200;
 
@@ -260,24 +253,7 @@ export default function DashboardPage() {
           {recent.length === 0 ? (
             <p className="notice">Belum ada laporan malam ini.</p>
           ) : (
-            <ol className="feed">
-              {recent.map((report) => (
-                <li key={report.id} className="feed-row">
-                  <span className="feed-time" suppressHydrationWarning>
-                    {formatAgo(report.timestamp)}
-                  </span>
-                  <div>
-                    <p className="feed-title">{report.description}</p>
-                    <p className="feed-sub">
-                      {typeLabel[report.type]}, {report.location}, oleh {report.reportedBy}
-                    </p>
-                  </div>
-                  <span className="feed-state">
-                    <StatusPill status={report.status} />
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <ReportFeed reports={recent} />
           )}
         </section>
       </div>

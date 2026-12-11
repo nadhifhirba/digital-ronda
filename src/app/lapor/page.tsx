@@ -3,9 +3,8 @@
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { BellRing, Camera, Ellipsis, Flame, ShieldAlert } from 'lucide-react';
 import PostPicker from '@/components/post-picker';
-import StatusPill from '@/components/status-pill';
-import { sortReports, useDigitalRondaStore, type ReportType } from '@/lib/store';
-import { formatAgo } from '@/lib/format';
+import ReportFeed from '@/components/report-feed';
+import { newestFirst, useDigitalRondaStore, type ReportType } from '@/lib/store';
 
 const types: { id: ReportType; label: string; icon: typeof ShieldAlert }[] = [
   { id: 'keamanan', label: 'Keamanan', icon: ShieldAlert },
@@ -13,13 +12,6 @@ const types: { id: ReportType; label: string; icon: typeof ShieldAlert }[] = [
   { id: 'kecelakaan', label: 'Kecelakaan', icon: BellRing },
   { id: 'lainnya', label: 'Lainnya', icon: Ellipsis },
 ];
-
-const label: Record<ReportType, string> = {
-  keamanan: 'Keamanan',
-  kebakaran: 'Kebakaran',
-  kecelakaan: 'Kecelakaan',
-  lainnya: 'Lainnya',
-};
 
 const MAX_PHOTO = 8 * 1024 * 1024;
 
@@ -39,7 +31,7 @@ export default function LaporPage() {
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const locationRef = useRef<HTMLInputElement>(null);
 
-  const latest = useMemo(() => sortReports(reports).slice(0, 3), [reports]);
+  const latest = useMemo(() => newestFirst(reports).slice(0, 3), [reports]);
 
   const text = description.trim();
   const place = location.trim();
@@ -61,6 +53,14 @@ export default function LaporPage() {
         : ''),
   };
   const firstError = errors.jenis || errors.deskripsi || errors.lokasi || errors.foto;
+  const fieldNames = { jenis: 'jenis kejadian', deskripsi: 'deskripsi', lokasi: 'lokasi', foto: 'tautan foto' };
+  const pending = (Object.keys(fieldNames) as (keyof typeof fieldNames)[])
+    .filter((field) => errors[field])
+    .map((field) => fieldNames[field]);
+  const pendingText =
+    pending.length > 1
+      ? `${pending.slice(0, -1).join(', ')}${pending.length > 2 ? ',' : ''} dan ${pending[pending.length - 1]}`
+      : pending[0];
   const show = (field: keyof typeof errors, value: string) => (touched[field] || value.length > 0 ? errors[field] : '');
   const touch = (field: string) => setTouched((current) => ({ ...current, [field]: true }));
   const attempted = Object.values(touched).some(Boolean);
@@ -245,9 +245,7 @@ export default function LaporPage() {
             </button>
             <span className={attempted && firstError ? 'form-reason form-reason-bad' : 'form-reason'}>
               {firstError
-                ? attempted
-                  ? `Belum bisa dikirim: ${firstError.charAt(0).toLowerCase()}${firstError.slice(1)}`
-                  : 'Isi jenis, deskripsi, dan lokasi untuk mengirim.'
+                ? `Belum bisa dikirim. Lengkapi ${pendingText}.`
                 : 'Masuk ke feed di halaman ini, belum terkirim ke pos.'}
             </span>
           </div>
@@ -264,24 +262,7 @@ export default function LaporPage() {
             <h2>Tiga laporan terakhir</h2>
             <span className="note">dari {reports.length} laporan tercatat</span>
           </div>
-          <ol className="feed">
-            {latest.map((report) => (
-              <li key={report.id} className="feed-row">
-                <span className="feed-time" suppressHydrationWarning>
-                  {formatAgo(report.timestamp)}
-                </span>
-                <div>
-                  <p className="feed-title">{report.description}</p>
-                  <p className="feed-sub">
-                    {label[report.type]}, {report.location}, oleh {report.reportedBy}
-                  </p>
-                </div>
-                <span className="feed-state">
-                  <StatusPill status={report.status} />
-                </span>
-              </li>
-            ))}
-          </ol>
+          <ReportFeed reports={latest} grouped={false} />
           <p className="note" style={{ marginTop: 'var(--space-md)' }}>
             Laporan yang masuk langsung terlihat di feed komunitas dan di peta beranda.
           </p>

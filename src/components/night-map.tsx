@@ -24,7 +24,7 @@ const FAR_ROADS = [
 
 const VIEWS = {
   wide: { box: '-560 -90 1240 775', scale: 1440 / 1240, ring: 88, aspect: 'xMidYMid slice' },
-  narrow: { box: '10 -25 620 1242', scale: 390 / 620, ring: 100, aspect: 'xMidYMin slice' },
+  narrow: { box: '10 16 620 608', scale: 390 / 620, ring: 100, aspect: 'xMidYMid meet' },
 } as const;
 
 const HUT = 'M-10 3 L0 -10 L10 3 Z M-6.5 3 H6.5 V11 H-6.5 Z';
@@ -138,7 +138,13 @@ export default function NightMap({ checkpoints, lit, onPick, label }: Props) {
             Blok {b.letter}
           </text>
         ))}
-        <text className="plan-letter plan-letter-far" x={-520} y={-20 + 16 * u} style={{ fontSize: 16 * u }}>
+        <text
+          className="plan-letter plan-letter-far"
+          x={-16}
+          y={206 + 6 * u}
+          textAnchor="end"
+          style={{ fontSize: 16 * u }}
+        >
           RW 07, sebelah
         </text>
       </g>

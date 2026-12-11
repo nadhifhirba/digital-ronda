@@ -3,15 +3,14 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import PostPicker from '@/components/post-picker';
-import StatusPill from '@/components/status-pill';
-import { members, sortReports, useDigitalRondaStore } from '@/lib/store';
-import { formatAgo } from '@/lib/format';
+import ReportFeed from '@/components/report-feed';
+import { jadwalRingkas, members, sortReports, useDigitalRondaStore } from '@/lib/store';
 
 const announcements = [
   {
     id: 'an-1',
     title: 'Jadwal pos malam diperbarui',
-    text: 'Regu 1 bertugas pukul 21.00, regu 2 pukul 23.00, dan regu 3 pukul 01.00.',
+    text: jadwalRingkas(),
   },
   {
     id: 'an-2',
@@ -24,13 +23,6 @@ const announcements = [
     text: 'Warga diminta menyalakan lampu teras dan menutup akses gang setelah lewat pukul 22.00.',
   },
 ];
-
-const label: Record<string, string> = {
-  keamanan: 'Keamanan',
-  kebakaran: 'Kebakaran',
-  kecelakaan: 'Kecelakaan',
-  lainnya: 'Lainnya',
-};
 
 export default function KomunitasPage() {
   const reports = useDigitalRondaStore((state) => state.reports);
@@ -53,24 +45,7 @@ export default function KomunitasPage() {
             <h2>Laporan warga</h2>
             <span className="note">{reports.length} laporan di feed, yang belum ditangani di atas</span>
           </div>
-          <ol className="feed">
-            {recent.map((report) => (
-              <li key={report.id} className="feed-row">
-                <span className="feed-time" suppressHydrationWarning>
-                  {formatAgo(report.timestamp)}
-                </span>
-                <div>
-                  <p className="feed-title">{report.description}</p>
-                  <p className="feed-sub">
-                    {label[report.type]}, {report.location}, oleh {report.reportedBy}
-                  </p>
-                </div>
-                <span className="feed-state">
-                  <StatusPill status={report.status} />
-                </span>
-              </li>
-            ))}
-          </ol>
+          <ReportFeed reports={recent} />
         </section>
 
         <section>

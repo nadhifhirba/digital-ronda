@@ -1,6 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 export type ReportType = 'keamanan' | 'kebakaran' | 'kecelakaan' | 'lainnya';
 export type ReportStatus = 'baru' | 'diproses' | 'selesai';
@@ -209,16 +210,39 @@ export const patrolRoutes = [
   },
 ];
 
-export const members = [
-  { id: 'm-1', name: 'Budi Santoso', role: 'Koordinator ronda', shift: '21.00 sampai 23.00' },
-  { id: 'm-2', name: 'Sari Lestari', role: 'Operator laporan', shift: '23.00 sampai 01.00' },
-  { id: 'm-3', name: 'Rizal Pratama', role: 'Patroli keliling', shift: '01.00 sampai 03.00' },
-  { id: 'm-4', name: 'Maya Putri', role: 'Kontrol pintu gerbang', shift: '23.00 sampai 03.00' },
-  { id: 'm-5', name: 'Deni Wicaksono', role: 'Monitoring kamera', shift: 'Siaga malam' },
-  { id: 'm-6', name: 'Fajar Hidayat', role: 'Cadangan cepat tanggap', shift: 'Siaga cadangan' },
-];
+export const jadwalJaga = {
+  from: '23.00',
+  to: '04.00',
+  putaran: [
+    { id: 1, label: 'Putaran 1', regu: 'Regu 1', from: '23.00', to: '01.00' },
+    { id: 2, label: 'Putaran 2', regu: 'Regu 2', from: '01.00', to: '03.00' },
+    { id: 3, label: 'Putaran 3', regu: 'Regu 3', from: '03.00', to: '04.00' },
+  ],
+};
 
-export const putaran = { id: 2, label: 'Putaran 2', from: '01.00', to: '04.00' };
+export const putaran = jadwalJaga.putaran[1];
+
+const giliran = (id?: number) => {
+  const slot = jadwalJaga.putaran.find((p) => p.id === id);
+  return slot ? `${slot.regu}, ${slot.from} sampai ${slot.to}` : `${jadwalJaga.from} sampai ${jadwalJaga.to}`;
+};
+
+export const jadwalRingkas = () => {
+  const starts = jadwalJaga.putaran.map((p, i) =>
+    i === 0 ? `${p.regu} mulai pukul ${p.from}` : `${p.regu.toLowerCase()} pukul ${p.from}`,
+  );
+  const last = starts.pop();
+  return `Pos dijaga pukul ${jadwalJaga.from} sampai ${jadwalJaga.to}. ${starts.join(', ')}, dan ${last}.`;
+};
+
+export const members = [
+  { id: 'm-1', name: 'Budi Santoso', role: 'Koordinator ronda', shift: giliran(1) },
+  { id: 'm-2', name: 'Sari Lestari', role: 'Operator laporan', shift: giliran(1) },
+  { id: 'm-3', name: 'Rizal Pratama', role: 'Patroli keliling', shift: giliran(2) },
+  { id: 'm-4', name: 'Maya Putri', role: 'Kontrol pintu gerbang', shift: giliran(2) },
+  { id: 'm-5', name: 'Deni Wicaksono', role: 'Monitoring kamera', shift: giliran(3) },
+  { id: 'm-6', name: 'Fajar Hidayat', role: 'Cadangan cepat tanggap', shift: `Siaga ${giliran()}` },
+];
 
 export const routeOf = (patrol: Patrol) => patrolRoutes.find((r) => patrol.route.startsWith(r.name));
 
@@ -229,74 +253,92 @@ export const overdueMinutes = (patrol: Patrol, at = Date.now()) => {
   return Math.max(0, elapsed - route.minutes);
 };
 
-const stateOrder = { baru: 0, diproses: 1, selesai: 2 } as const;
+const statusOrder: ReportStatus[] = ['baru', 'diproses', 'selesai'];
 
-export const sortReports = (list: Report[]) =>
-  [...list].sort(
-    (a, b) =>
-      stateOrder[a.status] - stateOrder[b.status] ||
-      new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-  );
+export const newestFirst = (list: Report[]) =>
+  [...list].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-export const useDigitalRondaStore = create<DigitalRondaStore>((set) => ({
-  checkpoints: initialCheckpoints,
-  reports: initialReports,
-  patrols: initialPatrols,
-  submitReport: ({ type, description, location, reportedBy, photoUrl }) => {
-    const report: Report = {
-      id: createId('rp'),
-      type,
-      description,
-      location,
-      reportedBy,
-      photoUrl,
-      timestamp: new Date().toISOString(),
-      status: 'baru',
-    };
+export const groupReports = (list: Report[]) =>
+  statusOrder
+    .map((status) => ({ status, items: newestFirst(list.filter((r) => r.status === status)) }))
+    .filter((group) => group.items.length > 0);
 
-    set((state) => ({ reports: [report, ...state.reports] }));
-    return report;
-  },
-  raiseEmergency: (location, officer = 'Tombol darurat') => {
-    const report: Report = {
-      id: createId('panic'),
-      type: 'keamanan',
-      description: 'Tombol darurat ditekan. Mohon respons cepat ke lokasi warga.',
-      location,
-      reportedBy: officer,
-      timestamp: new Date().toISOString(),
-      status: 'baru',
-    };
+export const sortReports = (list: Report[]) => groupReports(list).flatMap((group) => group.items);
 
-    set((state) => ({ reports: [report, ...state.reports] }));
-    return report;
-  },
-  startPatrol: (route, officer) => {
-    const patrol: Patrol = {
-      id: createId('pt'),
-      officer,
-      route,
-      startTime: new Date().toISOString(),
-      status: 'aktif',
-    };
+export const useDigitalRondaStore = create<DigitalRondaStore>()(
+  persist(
+    (set) => ({
+      checkpoints: initialCheckpoints,
+      reports: initialReports,
+      patrols: initialPatrols,
+      submitReport: ({ type, description, location, reportedBy, photoUrl }) => {
+        const report: Report = {
+          id: createId('rp'),
+          type,
+          description,
+          location,
+          reportedBy,
+          photoUrl,
+          timestamp: new Date().toISOString(),
+          status: 'baru',
+        };
 
-    set((state) => ({ patrols: [patrol, ...state.patrols] }));
-    return patrol;
-  },
-  finishPatrol: (patrolId) => {
-    set((state) => ({
-      patrols: state.patrols.map((patrol) =>
-        patrol.id === patrolId ? { ...patrol, status: 'selesai' } : patrol,
-      ),
-    }));
-  },
-  markCheckpointChecked: (checkpointId, checkedBy) => {
-    set((state) => ({
-      checkpoints: state.checkpoints.map((checkpoint) =>
-        checkpoint.id === checkpointId
-          ? { ...checkpoint, checkedBy, lastChecked: new Date().toISOString() }
-          : checkpoint,
-      ),
-    }));
-  },
-}));
+        set((state) => ({ reports: [report, ...state.reports] }));
+        return report;
+      },
+      raiseEmergency: (location, officer = 'Tombol darurat') => {
+        const report: Report = {
+          id: createId('panic'),
+          type: 'keamanan',
+          description: 'Tombol darurat ditekan. Mohon respons cepat ke lokasi warga.',
+          location,
+          reportedBy: officer,
+          timestamp: new Date().toISOString(),
+          status: 'baru',
+        };
+
+        set((state) => ({ reports: [report, ...state.reports] }));
+        return report;
+      },
+      startPatrol: (route, officer) => {
+        const patrol: Patrol = {
+          id: createId('pt'),
+          officer,
+          route,
+          startTime: new Date().toISOString(),
+          status: 'aktif',
+        };
+
+        set((state) => ({ patrols: [patrol, ...state.patrols] }));
+        return patrol;
+      },
+      finishPatrol: (patrolId) => {
+        set((state) => ({
+          patrols: state.patrols.map((patrol) => (patrol.id === patrolId ? { ...patrol, status: 'selesai' } : patrol)),
+        }));
+      },
+      markCheckpointChecked: (checkpointId, checkedBy) => {
+        set((state) => ({
+          checkpoints: state.checkpoints.map((checkpoint) =>
+            checkpoint.id === checkpointId
+              ? { ...checkpoint, checkedBy, lastChecked: new Date().toISOString() }
+              : checkpoint,
+          ),
+        }));
+      },
+    }),
+    {
+      name: 'ronda-rw08',
+      version: 1,
+      storage: createJSONStorage(() => window.localStorage),
+      skipHydration: true,
+      partialize: (state) => ({
+        checkpoints: state.checkpoints,
+        patrols: state.patrols,
+        reports: state.reports.map(({ photoUrl, ...rest }) =>
+          photoUrl && !photoUrl.startsWith('blob:') ? { ...rest, photoUrl } : rest,
+        ),
+      }),
+    },
+  ),
+);
