@@ -12,7 +12,7 @@ export type Checkpoint = {
   location: string;
   lat: number;
   lng: number;
-  lastChecked: string;
+  lastChecked: string | null;
   checkedBy: string;
   hour: string;
 };
@@ -88,7 +88,7 @@ export const initialCheckpoints: Checkpoint[] = [
     lat: -6.2181,
     lng: 106.8447,
     lastChecked: minutesAgo(33),
-    checkedBy: 'Deni',
+    checkedBy: 'Maya',
     hour: '02.00',
   },
   {
@@ -97,7 +97,7 @@ export const initialCheckpoints: Checkpoint[] = [
     location: 'Perum Cempaka Indah',
     lat: -6.2129,
     lng: 106.8489,
-    lastChecked: minutesAgo(12),
+    lastChecked: null,
     checkedBy: 'Sari',
     hour: '03.00',
   },
@@ -107,7 +107,7 @@ export const initialCheckpoints: Checkpoint[] = [
     location: 'Jl. Mawar Asri Ujung',
     lat: -6.2194,
     lng: 106.8428,
-    lastChecked: minutesAgo(24),
+    lastChecked: null,
     checkedBy: 'Fajar',
     hour: '04.00',
   },
@@ -117,7 +117,7 @@ export const initialReports: Report[] = [
   {
     id: 'rp-1',
     type: 'keamanan',
-    description: 'Motor tanpa plat mondar-mandir di sekitar gerbang komplek setelah jam 1 pagi.',
+    description: 'Motor tanpa plat lewat berulang kali di sekitar gerbang komplek setelah jam 1 pagi.',
     location: 'Gerbang Utama RW 08',
     reportedBy: 'Rina',
     timestamp: minutesAgo(14),
@@ -169,7 +169,7 @@ export const initialPatrols: Patrol[] = [
   },
   {
     id: 'pt-3',
-    officer: 'Sari & Deni',
+    officer: 'Sari & Maya',
     route: 'Rute Selatan: Keliling gang timur',
     startTime: minutesAgo(110),
     status: 'selesai',
@@ -184,6 +184,7 @@ export const patrolRoutes = [
     stops: ['cp-1', 'cp-3', 'cp-5'],
     distance: '2,8 km',
     duration: '35 menit',
+    minutes: 35,
     focus: 'Jalur perumahan padat dan gerbang utama',
   },
   {
@@ -193,6 +194,7 @@ export const patrolRoutes = [
     stops: ['cp-2', 'cp-4', 'cp-2'],
     distance: '1,9 km',
     duration: '25 menit',
+    minutes: 25,
     focus: 'Jalan kecil dan titik lampu jalan',
   },
   {
@@ -202,6 +204,7 @@ export const patrolRoutes = [
     stops: ['cp-5', 'cp-4', 'cp-3'],
     distance: '3,1 km',
     duration: '40 menit',
+    minutes: 40,
     focus: 'Area belakang dan akses sepi',
   },
 ];
@@ -210,12 +213,30 @@ export const members = [
   { id: 'm-1', name: 'Budi Santoso', role: 'Koordinator ronda', shift: '21.00 sampai 23.00' },
   { id: 'm-2', name: 'Sari Lestari', role: 'Operator laporan', shift: '23.00 sampai 01.00' },
   { id: 'm-3', name: 'Rizal Pratama', role: 'Patroli keliling', shift: '01.00 sampai 03.00' },
-  { id: 'm-4', name: 'Maya Putri', role: 'Kontrol pintu gerbang', shift: '03.00 sampai 05.00' },
+  { id: 'm-4', name: 'Maya Putri', role: 'Kontrol pintu gerbang', shift: '23.00 sampai 03.00' },
   { id: 'm-5', name: 'Deni Wicaksono', role: 'Monitoring kamera', shift: 'Siaga malam' },
-  { id: 'm-6', name: 'Fajar Hidayat', role: 'Cadangan cepat tanggap', shift: 'On call' },
+  { id: 'm-6', name: 'Fajar Hidayat', role: 'Cadangan cepat tanggap', shift: 'Siaga cadangan' },
 ];
 
 export const putaran = { id: 2, label: 'Putaran 2', from: '01.00', to: '04.00' };
+
+export const routeOf = (patrol: Patrol) => patrolRoutes.find((r) => patrol.route.startsWith(r.name));
+
+export const overdueMinutes = (patrol: Patrol, at = Date.now()) => {
+  const route = routeOf(patrol);
+  if (!route || patrol.status !== 'aktif') return 0;
+  const elapsed = Math.round((at - new Date(patrol.startTime).getTime()) / 60000);
+  return Math.max(0, elapsed - route.minutes);
+};
+
+const stateOrder = { baru: 0, diproses: 1, selesai: 2 } as const;
+
+export const sortReports = (list: Report[]) =>
+  [...list].sort(
+    (a, b) =>
+      stateOrder[a.status] - stateOrder[b.status] ||
+      new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+  );
 
 export const useDigitalRondaStore = create<DigitalRondaStore>((set) => ({
   checkpoints: initialCheckpoints,

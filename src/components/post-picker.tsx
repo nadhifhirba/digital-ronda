@@ -22,9 +22,9 @@ export default function PostPicker({ label, hint, onPick }: Props) {
       </div>
       <p className="readout" aria-live="polite">
         <strong>{post.name}</strong>
-        <span className="fig">{post.hour}</span>
         <span>
-          {post.location}, dicek {post.checkedBy}
+          {post.location}, jadwal {post.hour},{' '}
+          {post.lastChecked ? `dicek ${post.checkedBy}` : `belum dicek, giliran ${post.checkedBy}`}
         </span>
       </p>
       <div className="plan-rail" role="group" aria-label="Pilih pos ronda">

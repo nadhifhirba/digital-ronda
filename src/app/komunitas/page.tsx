@@ -1,8 +1,10 @@
 'use client';
 
 import { useMemo } from 'react';
+import Link from 'next/link';
 import PostPicker from '@/components/post-picker';
-import { members, useDigitalRondaStore } from '@/lib/store';
+import StatusPill from '@/components/status-pill';
+import { members, sortReports, useDigitalRondaStore } from '@/lib/store';
 import { formatAgo } from '@/lib/format';
 
 const announcements = [
@@ -30,56 +32,41 @@ const label: Record<string, string> = {
   lainnya: 'Lainnya',
 };
 
-const stateClass: Record<string, string> = {
-  baru: 'state state-new',
-  diproses: 'state state-progress',
-  selesai: 'state state-closed',
-};
-
-const stateLabel: Record<string, string> = {
-  baru: 'Baru',
-  diproses: 'Diproses',
-  selesai: 'Selesai',
-};
-
 export default function KomunitasPage() {
   const reports = useDigitalRondaStore((state) => state.reports);
 
-  const recent = useMemo(
-    () =>
-      [...reports]
-        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-        .slice(0, 4),
-    [reports],
-  );
+  const recent = useMemo(() => sortReports(reports).slice(0, 4), [reports]);
 
   return (
     <div className="wrap">
       <section className="page-head">
         <h1>Laporan dan pengumuman warga</h1>
-        <p className="lede">
-          Laporan tetangga, info pos, dan siapa yang berjaga malam ini.
-        </p>
+        <p className="lede">Laporan tetangga, info pos, dan siapa yang berjaga malam ini.</p>
+        <Link href="/lapor" className="btn btn-primary">
+          Buat laporan
+        </Link>
       </section>
 
       <div className="comm-grid">
         <section>
           <div className="section-head">
             <h2>Laporan warga</h2>
-            <span className="note">{reports.length} laporan di feed</span>
+            <span className="note">{reports.length} laporan di feed, yang belum ditangani di atas</span>
           </div>
           <ol className="feed">
             {recent.map((report) => (
               <li key={report.id} className="feed-row">
-                <span className="feed-time" suppressHydrationWarning>{formatAgo(report.timestamp)}</span>
+                <span className="feed-time" suppressHydrationWarning>
+                  {formatAgo(report.timestamp)}
+                </span>
                 <div>
                   <p className="feed-title">{report.description}</p>
                   <p className="feed-sub">
                     {label[report.type]}, {report.location}, oleh {report.reportedBy}
                   </p>
                 </div>
-                <span className={`feed-state ${stateClass[report.status]}`}>
-                  {stateLabel[report.status]}
+                <span className="feed-state">
+                  <StatusPill status={report.status} />
                 </span>
               </li>
             ))}

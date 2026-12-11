@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Siren } from 'lucide-react';
+import { Phone, Siren } from 'lucide-react';
 import Clock from '@/components/clock';
 import NightMap from '@/components/night-map';
+import StatusPill from '@/components/status-pill';
 import { POINTS } from '@/components/block-plan';
-import { patrolRoutes, putaran, useDigitalRondaStore } from '@/lib/store';
+import { overdueMinutes, patrolRoutes, putaran, sortReports, useDigitalRondaStore } from '@/lib/store';
 import { formatAgo } from '@/lib/format';
 
 const typeLabel: Record<string, string> = {
@@ -16,19 +17,47 @@ const typeLabel: Record<string, string> = {
   lainnya: 'Lainnya',
 };
 
-const stateLabel: Record<string, string> = {
-  baru: 'Baru',
-  diproses: 'Diproses',
-  selesai: 'Selesai',
-};
-
-const stateClass: Record<string, string> = {
-  baru: 'state state-new',
-  diproses: 'state state-progress',
-  selesai: 'state state-closed',
-};
-
 const SWEEP_MS = 4200;
+
+function Legend() {
+  return (
+    <details className="legend">
+      <summary aria-label="Arti simbol peta">Arti simbol</summary>
+      <ul aria-label="Arti simbol peta">
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path className="pos-hut pos-hut-done" d="M12 3 L22 15 H2 Z M5 15 H19 V21 H5 Z" transform="scale(0.8) translate(3 3)" />
+        </svg>
+        pos sudah dicek
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path className="pos-hut pos-hut-wait" d="M12 3 L22 15 H2 Z M5 15 H19 V21 H5 Z" transform="scale(0.8) translate(3 3)" />
+        </svg>
+        belum dicek
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle className="legend-ring" cx="12" cy="12" r="9" />
+        </svg>
+        jangkauan senter
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <polygon className="legend-cone" points="2,12 22,5 22,19" />
+        </svg>
+        arah ke pos berikutnya
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <line className="legend-trail" x1="2" y1="12" x2="22" y2="12" />
+        </svg>
+        urutan pos 1 sampai 5
+      </li>
+      </ul>
+    </details>
+  );
+}
 
 export default function DashboardPage() {
   const checkpoints = useDigitalRondaStore((state) => state.checkpoints);
@@ -62,10 +91,9 @@ export default function DashboardPage() {
   };
 
   const activePatrols = patrols.filter((p) => p.status === 'aktif');
-  const fresh = checkpoints.filter((c) => Date.now() - new Date(c.lastChecked).getTime() < 45 * 60 * 1000);
+  const checked = checkpoints.filter((c) => c.lastChecked !== null);
   const open = reports.filter((r) => r.status === 'baru');
-  const newest = [...reports].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-  const recent = newest.slice(0, 4);
+  const recent = sortReports(reports).slice(0, 4);
   const litPost = checkpoints.find((c) => c.id === lit) ?? checkpoints[0];
   const block = POINTS[litPost.id]?.letter ?? 'C';
 
@@ -79,20 +107,22 @@ export default function DashboardPage() {
           label="Peta blok RW 08 dengan lima pos ronda. Pilih pos untuk menyorotkan senter."
         />
 
+        <Legend />
+
         <dl className="stage-count">
           <div>
             <dt>patroli berjalan</dt>
-            <dd className="fig">{activePatrols.length}</dd>
+            <dd>{activePatrols.length}</dd>
           </div>
           <div>
-            <dt>pos dicek 45 menit terakhir</dt>
-            <dd className="fig">
-              {fresh.length}/{checkpoints.length}
+            <dt>pos sudah dicek</dt>
+            <dd>
+              {checked.length}/{checkpoints.length}
             </dd>
           </div>
           <div>
             <dt>laporan baru</dt>
-            <dd className="fig">{open.length}</dd>
+            <dd>{open.length}</dd>
           </div>
         </dl>
 
@@ -105,21 +135,39 @@ export default function DashboardPage() {
           <p className="readout" aria-live="polite">
             <span className="readout-name">{litPost.name}</span>
             <span className="readout-who">
-              jam <span className="fig">{litPost.hour}</span>, dicek {litPost.checkedBy}{' '}
-              <span suppressHydrationWarning>{formatAgo(litPost.lastChecked)}</span>
+              jadwal {litPost.hour},{' '}
+              {litPost.lastChecked ? (
+                <>
+                  dicek {litPost.checkedBy} <span suppressHydrationWarning>{formatAgo(litPost.lastChecked)}</span>
+                </>
+              ) : (
+                <>belum dicek, giliran {litPost.checkedBy}</>
+              )}
             </span>
           </p>
+
+          <div className="actions">
+            <Link href="/lapor" className="btn btn-primary">
+              Lapor kejadian
+            </Link>
+          </div>
 
           {panicSeconds > 0 ? (
             <div className="panic" aria-live="assertive">
               <div className="panic-head">
                 <span className="panic-title">Darurat tercatat di perangkat ini</span>
-                <span className="panic-count fig">{panicSeconds}</span>
+                <span className="panic-count">{panicSeconds}</span>
               </div>
-              <p className="note">
-                Belum ada notifikasi yang keluar ke pos. Untuk kejadian nyata, hubungi 110.
-              </p>
+              <p className="note">Belum ada notifikasi yang keluar ke pos. Untuk kejadian nyata, telepon sekarang.</p>
               <div className="panic-actions">
+                <a href="tel:110" className="btn btn-outline btn-call">
+                  <Phone size={18} aria-hidden="true" />
+                  Polisi 110
+                </a>
+                <a href="tel:112" className="btn btn-outline btn-call">
+                  <Phone size={18} aria-hidden="true" />
+                  Darurat 112
+                </a>
                 <button type="button" className="btn btn-outline" onClick={() => setPanicSeconds(0)}>
                   Tutup
                 </button>
@@ -128,7 +176,7 @@ export default function DashboardPage() {
           ) : confirming ? (
             <div className="confirm" role="alertdialog" aria-labelledby="confirm-title">
               <p id="confirm-title" className="confirm-title">
-                Catat darurat di {litPost.name}?
+                Catat darurat di {litPost.name}, Blok {block}?
               </p>
               <div className="actions">
                 <button
@@ -149,14 +197,14 @@ export default function DashboardPage() {
               </div>
             </div>
           ) : (
-            <div className="actions">
-              <Link href="/lapor" className="btn btn-primary">
-                Lapor kejadian
-              </Link>
+            <div className="sos">
               <button type="button" className="btn btn-danger" onClick={() => setConfirming(true)}>
                 <Siren size={18} aria-hidden="true" />
                 Aktifkan darurat
               </button>
+              <p className="sos-call">
+                Kejadian nyata? Telepon <a href="tel:110">110</a> atau <a href="tel:112">112</a>
+              </p>
             </div>
           )}
 
@@ -164,8 +212,7 @@ export default function DashboardPage() {
             <span className="stage-clock">
               <Clock />,{' '}
             </span>
-            {putaran.label}, jaga <span className="fig">{putaran.from}</span> sampai{' '}
-            <span className="fig">{putaran.to}</span>&nbsp;WIB
+            {putaran.label}, jadwal jaga {putaran.from} sampai {putaran.to}&nbsp;WIB
           </p>
         </div>
       </section>
@@ -179,21 +226,23 @@ export default function DashboardPage() {
             </Link>
           </div>
           <div className="rows">
-            {patrolRoutes.map((route, i) => {
-              const running = activePatrols.some((p) => p.route.startsWith(route.name));
+            {patrolRoutes.map((route) => {
+              const running = activePatrols.filter((p) => p.route.startsWith(route.name));
+              const late = running.some((p) => overdueMinutes(p) > 0);
+              const state = late ? 'Lewat waktu' : running.length > 0 ? 'Berjalan' : 'Menunggu';
+              const cls = late ? 'state state-late' : running.length > 0 ? 'state state-ok' : 'state state-idle';
               return (
                 <div key={route.id} className="row row-route">
-                  <span className="route-no fig">{String(i + 1).padStart(2, '0')}</span>
                   <div className="row-main">
                     <p className="row-title">{route.name}</p>
-                    <p className="row-sub">{route.focus}</p>
+                    <p className="row-sub">
+                      {route.route}. {route.focus}
+                    </p>
                   </div>
-                  <span className="row-meta">
-                    <span className="fig">{route.distance}</span>
-                    <span>{route.duration}</span>
-                  </span>
-                  <span className={running ? 'state state-ok' : 'state state-idle'}>
-                    {running ? 'Berjalan' : 'Menunggu'}
+                  <span className="route-dist">{route.distance}</span>
+                  <span className="route-dur">{route.duration}</span>
+                  <span className={cls} suppressHydrationWarning>
+                    {state}
                   </span>
                 </div>
               );
@@ -214,7 +263,7 @@ export default function DashboardPage() {
             <ol className="feed">
               {recent.map((report) => (
                 <li key={report.id} className="feed-row">
-                  <span className="feed-time fig" suppressHydrationWarning>
+                  <span className="feed-time" suppressHydrationWarning>
                     {formatAgo(report.timestamp)}
                   </span>
                   <div>
@@ -223,7 +272,9 @@ export default function DashboardPage() {
                       {typeLabel[report.type]}, {report.location}, oleh {report.reportedBy}
                     </p>
                   </div>
-                  <span className={`feed-state ${stateClass[report.status]}`}>{stateLabel[report.status]}</span>
+                  <span className="feed-state">
+                    <StatusPill status={report.status} />
+                  </span>
                 </li>
               ))}
             </ol>

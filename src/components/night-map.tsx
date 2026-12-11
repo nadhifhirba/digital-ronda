@@ -24,8 +24,10 @@ const FAR_ROADS = [
 
 const VIEWS = {
   wide: { box: '-560 -90 1240 775', scale: 1440 / 1240, ring: 88, aspect: 'xMidYMid slice' },
-  narrow: { box: '10 -125 620 1342', scale: 390 / 620, ring: 100, aspect: 'xMidYMin slice' },
+  narrow: { box: '10 -25 620 1242', scale: 390 / 620, ring: 100, aspect: 'xMidYMin slice' },
 } as const;
+
+const HUT = 'M-10 3 L0 -10 L10 3 Z M-6.5 3 H6.5 V11 H-6.5 Z';
 
 const NARROW = '(max-width: 46rem)';
 const subscribe = (onChange: () => void) => {
@@ -50,20 +52,25 @@ export default function NightMap({ checkpoints, lit, onPick, label }: Props) {
   const view = narrow ? VIEWS.narrow : VIEWS.wide;
   const u = 1 / view.scale;
   const focus = POINTS[lit] ?? POINTS['cp-3'];
-  const litPost = checkpoints.find((c) => c.id === lit);
-  const aim = Math.atan2(320 - focus.y, 320 - focus.x);
+  const litIndex = Math.max(
+    0,
+    checkpoints.findIndex((c) => c.id === lit),
+  );
+  const litPost = checkpoints[litIndex];
+  const next = POINTS[checkpoints[(litIndex + 1) % checkpoints.length]?.id] ?? focus;
+  const aim = next === focus ? 0 : Math.atan2(next.y - focus.y, next.x - focus.x);
   const half = (15 * Math.PI) / 180;
   const cone = [
     '0,0',
     ...[-half, half].map((d) => `${Math.round(Math.cos(aim + d) * 220)},${Math.round(Math.sin(aim + d) * 220)}`),
   ].join(' ');
-  const trail = [...checkpoints]
-    .sort((a, b) => a.hour.localeCompare(b.hour))
+  const trail = checkpoints
     .map((c) => POINTS[c.id])
     .filter(Boolean)
     .map((p) => `${p.x},${p.y}`)
     .join(' ');
   const hit = 22 * u;
+  const scale = Math.max(u, 1);
 
   const onKey = (id: string) => (event: KeyboardEvent<SVGGElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -87,18 +94,17 @@ export default function NightMap({ checkpoints, lit, onPick, label }: Props) {
         </clipPath>
         <g id="night-blocks">
           {FAR_BLOCKS.map((b, i) => (
-            <rect key={`far-${i}`} className="map-far" x={b.x} y={b.y} width={b.w} height={b.h} />
+            <rect key={i} className="map-far" x={b.x} y={b.y} width={b.w} height={b.h} />
           ))}
           {BLOCKS.map((b) => (
-            <g key={b.letter}>
-              <rect
-                className={b.c ? 'plan-block plan-block-c' : 'plan-block'}
-                x={b.x}
-                y={b.y}
-                width={b.w}
-                height={b.h}
-              />
-            </g>
+            <rect
+              key={b.letter}
+              className={POINTS[lit]?.letter === b.letter ? 'plan-block plan-block-lit' : 'plan-block'}
+              x={b.x}
+              y={b.y}
+              width={b.w}
+              height={b.h}
+            />
           ))}
         </g>
       </defs>
@@ -112,47 +118,37 @@ export default function NightMap({ checkpoints, lit, onPick, label }: Props) {
         <g clipPath="url(#night-beam-clip)">
           <circle className="beam-fill" cx="0" cy="0" r={view.ring} />
           <g className="map-counter">
-          {FAR_ROADS.map((r, i) => (
-              <rect
-                key={`road-${i}`}
-                className="beam-road"
-                x={r.x}
-                y={r.y}
-                width={r.w}
-                height={r.h}
-              />
+            {FAR_ROADS.map((r, i) => (
+              <rect key={i} className="beam-road" x={r.x} y={r.y} width={r.w} height={r.h} />
             ))}
           </g>
         </g>
         <circle className="beam-ring" cx="0" cy="0" r={view.ring} />
-        {litPost ? (
-          <text
-            className="beam-tag"
-            x="0"
-            y={-view.ring - 10 * u}
-            textAnchor="middle"
-            style={{ fontSize: 16 * u }}
-          >
-            {litPost.name}
-          </text>
-        ) : null}
       </g>
 
       <g className="map-letters" aria-hidden="true">
         {BLOCKS.map((b) => (
-          <text key={b.letter} className="plan-letter" x={b.x + 12} y={b.y + 8 + 16 * u} style={{ fontSize: 16 * u }}>
-            {b.c ? 'Blok C' : `Blok ${b.letter}`}
+          <text
+            key={b.letter}
+            className="plan-letter"
+            x={b.x + 12}
+            y={b.y + 8 + 16 * u}
+            style={{ fontSize: 16 * u }}
+          >
+            Blok {b.letter}
           </text>
         ))}
         <text className="plan-letter plan-letter-far" x={-520} y={-20 + 16 * u} style={{ fontSize: 16 * u }}>
-          RW 07
+          RW 07, sebelah
         </text>
       </g>
 
-      {checkpoints.map((cp) => {
+      {checkpoints.map((cp, i) => {
         const p = POINTS[cp.id];
         if (!p) return null;
         const on = cp.id === lit;
+        const done = cp.lastChecked !== null;
+        const s = (on ? 1.35 : 1) * scale;
         return (
           <g
             key={cp.id}
@@ -160,13 +156,20 @@ export default function NightMap({ checkpoints, lit, onPick, label }: Props) {
             role="button"
             tabIndex={0}
             aria-pressed={on}
-            aria-label={`${cp.name}, jam ${cp.hour}, ${cp.location}`}
+            aria-label={`${cp.name}, jadwal ${cp.hour}, ${done ? 'sudah dicek' : 'belum dicek'}, ${cp.location}`}
             onClick={() => onPick(cp.id)}
             onKeyDown={onKey(cp.id)}
           >
             <circle className="map-hit" cx={p.x} cy={p.y} r={hit} />
-            <circle className={on ? 'pos-mark pos-mark-lit' : 'pos-mark'} cx={p.x} cy={p.y} r={(on ? 9 : 6) * Math.max(u, 1)} />
-            <text className="pos-time" x={p.x + 16 * u} y={p.y + 5 * u} style={{ fontSize: 16 * u }}>
+            <path
+              className={`pos-hut ${done ? 'pos-hut-done' : 'pos-hut-wait'}${on ? ' pos-hut-lit' : ''}`}
+              d={HUT}
+              transform={`translate(${p.x} ${p.y}) scale(${s})`}
+            />
+            <text className="pos-name-tag" x={p.x + 18 * u} y={p.y - 1 * u} style={{ fontSize: 15 * u }}>
+              Pos {i + 1}
+            </text>
+            <text className="pos-time" x={p.x + 18 * u} y={p.y + 18 * u} style={{ fontSize: 15 * u }}>
               {cp.hour}
             </text>
           </g>

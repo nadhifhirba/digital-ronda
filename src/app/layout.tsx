@@ -32,7 +32,12 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <header className="bar">
           <div className="bar-inner">
             <Link href="/" className="wordmark" aria-label="Ronda, ke peta">
-              <span className="kentongan" aria-hidden="true" />
+              <svg className="mark" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+                <path className="mark-beam" d="M18 20 L40 6 L40 34 Z" />
+                <rect className="mark-log" x="4" y="7" width="15" height="26" rx="7.5" />
+                <rect className="mark-slit" x="9.5" y="12" width="4" height="16" rx="2" />
+                <circle className="mark-lamp" cx="18" cy="20" r="2.6" />
+              </svg>
               Ronda
             </Link>
             <SiteNav />
@@ -47,11 +52,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <footer className="foot">
           <div className="foot-inner">
             <p className="foot-emergency">
-              Darurat nyata: <a href="tel:110">110</a> atau <a href="tel:112">112</a>
+              Kejadian nyata? Telepon <a href="tel:110">110</a> atau <a href="tel:112">112</a>
             </p>
-          </div>
-          <div className="foot-inner foot-sample">
-            <p>Ronda RW 08. Semua data di layar ini contoh dan hanya hidup di sesi ini.</p>
+            <p className="foot-sample">Ronda RW 08. Laporan dan patroli tersimpan di peramban ini.</p>
           </div>
         </footer>
       </body>

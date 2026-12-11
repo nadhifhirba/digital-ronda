@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CheckCircle2, PlayCircle } from 'lucide-react';
+import { CheckCircle2, PlayCircle, TriangleAlert } from 'lucide-react';
 import BlockPlan from '@/components/block-plan';
-import { patrolRoutes, useDigitalRondaStore } from '@/lib/store';
-import { dateTimeFormatter, formatRelativeTime } from '@/lib/format';
+import { overdueMinutes, patrolRoutes, routeOf, useDigitalRondaStore } from '@/lib/store';
+import { formatRelativeTime, timeFormatter } from '@/lib/format';
 
 export default function PatroliPage() {
   const checkpoints = useDigitalRondaStore((state) => state.checkpoints);
@@ -18,8 +18,11 @@ export default function PatroliPage() {
 
   const active = useMemo(() => patrols.filter((p) => p.status === 'aktif'), [patrols]);
   const picked = patrolRoutes.find((r) => r.id === routeId) ?? patrolRoutes[0];
-  const log = useMemo(
-    () => [...patrols].sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()),
+  const done = useMemo(
+    () =>
+      patrols
+        .filter((p) => p.status === 'selesai')
+        .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()),
     [patrols],
   );
 
@@ -52,9 +55,7 @@ export default function PatroliPage() {
     <div className="wrap">
       <section className="page-head">
         <h1>Jalankan patroli malam</h1>
-        <p className="lede">
-          Pilih rute, catat regu, tandai selesai saat kembali ke pos.
-        </p>
+        <p className="lede">Pilih rute, catat regu, tandai selesai saat kembali ke pos.</p>
       </section>
 
       <div className="patrol-grid">
@@ -80,7 +81,9 @@ export default function PatroliPage() {
           }}
         >
           <label className="field">
-            <span className="field-label">Nama regu atau petugas</span>
+            <span className="field-label">
+              Nama regu atau petugas <span className="req">wajib</span>
+            </span>
             <input
               className="input"
               name="regu"
@@ -149,16 +152,29 @@ export default function PatroliPage() {
           <h2>Regu yang sedang berjalan</h2>
           <span className="note">{active.length} regu di jalan</span>
         </div>
-        <div className="rows">
-          {active.map((patrol) => (
-            <div key={patrol.id} className="row">
-              <div className="row-main">
-                <p className="row-title">{patrol.officer}</p>
-                <p className="row-sub">{patrol.route}</p>
-              </div>
-              <div className="row-meta">
-                <span className="state state-ok">Aktif</span>
-                <span suppressHydrationWarning>Mulai {formatRelativeTime(patrol.startTime)}</span>
+        <div className="lamps">
+          {active.map((patrol) => {
+            const late = overdueMinutes(patrol);
+            const route = routeOf(patrol);
+            return (
+              <article key={patrol.id} className={late > 0 ? 'lamp lamp-late' : 'lamp'}>
+                <div className="lamp-main">
+                  <p className="row-title">{patrol.officer}</p>
+                  <p className="row-sub">{patrol.route}</p>
+                </div>
+                <div className="lamp-meta">
+                  {late > 0 ? (
+                    <span className="state state-late" suppressHydrationWarning>
+                      <TriangleAlert size={16} aria-hidden="true" />
+                      Lewat {late} menit dari {route?.minutes} menit
+                    </span>
+                  ) : (
+                    <span className="state state-ok">Berjalan sesuai waktu</span>
+                  )}
+                  <span className="lamp-since" suppressHydrationWarning>
+                    Mulai {formatRelativeTime(patrol.startTime)}
+                  </span>
+                </div>
                 <button
                   type="button"
                   className="btn btn-outline"
@@ -170,49 +186,35 @@ export default function PatroliPage() {
                   <CheckCircle2 size={16} aria-hidden="true" />
                   Tandai selesai
                 </button>
-              </div>
-            </div>
-          ))}
-          {active.length === 0 ? (
-            <p className="notice">Belum ada regu di jalan. Mulai satu rute di atas.</p>
-          ) : null}
+              </article>
+            );
+          })}
+          {active.length === 0 ? <p className="notice">Belum ada regu di jalan. Mulai satu rute di atas.</p> : null}
         </div>
       </section>
 
       <section className="section">
         <div className="section-head">
-          <h2>Log patroli</h2>
-          <span className="note">{patrols.length} entri</span>
+          <h2>Sudah kembali ke pos</h2>
+          <span className="note">{done.length} putaran selesai</span>
         </div>
-        <table className="table">
-          <thead>
-            <tr>
-              <th scope="col">Regu dan rute</th>
-              <th scope="col">Mulai</th>
-              <th scope="col" className="col-num">
-                Status
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {log.map((patrol) => (
-              <tr key={patrol.id}>
-                <td>
-                  {patrol.officer}
-                  <span className="row-sub" style={{ display: 'block' }}>
-                    {patrol.route}
-                  </span>
-                </td>
-                <td className="clock">{dateTimeFormatter.format(new Date(patrol.startTime))}</td>
-                <td className="col-num">
-                  <span className={patrol.status === 'aktif' ? 'state state-ok' : 'state state-idle'}>
-                    {patrol.status === 'aktif' ? 'Aktif' : 'Selesai'}
-                  </span>
-                </td>
-              </tr>
+        {done.length === 0 ? (
+          <p className="notice">Belum ada regu yang kembali. Tandai selesai untuk mencatatnya di sini.</p>
+        ) : (
+          <ol className="timeline">
+            {done.map((patrol) => (
+              <li key={patrol.id} className="timeline-item">
+                <span className="timeline-time" suppressHydrationWarning>
+                  {timeFormatter.format(new Date(patrol.startTime)).replace(':', '.')}
+                </span>
+                <div>
+                  <p className="row-title">{patrol.officer}</p>
+                  <p className="row-sub">{patrol.route}</p>
+                </div>
+              </li>
             ))}
-          </tbody>
-        </table>
+          </ol>
+        )}
       </section>
     </div>
   );

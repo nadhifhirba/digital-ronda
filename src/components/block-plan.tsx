@@ -12,7 +12,7 @@ export const POINTS: Record<string, { x: number; y: number; letter: string }> = 
 export const BLOCKS = [
   { x: 32, y: 48, w: 196, h: 140, letter: 'A' },
   { x: 264, y: 32, w: 176, h: 156, letter: 'B' },
-  { x: 472, y: 32, w: 136, h: 280, letter: 'C', c: true },
+  { x: 472, y: 32, w: 136, h: 280, letter: 'C' },
   { x: 32, y: 224, w: 196, h: 152, letter: 'D' },
   { x: 264, y: 224, w: 176, h: 152, letter: 'E' },
   { x: 32, y: 412, w: 196, h: 196, letter: 'F' },
@@ -74,14 +74,14 @@ export default function BlockPlan({ checkpoints, lit, path, label }: Props) {
           {BLOCKS.map((b) => (
             <g {...keyed(b.letter)}>
               <rect
-                className={b.c ? 'plan-block plan-block-c' : 'plan-block'}
+                className={focus && POINTS[lit ?? '']?.letter === b.letter ? 'plan-block plan-block-lit' : 'plan-block'}
                 x={b.x}
                 y={b.y}
                 width={b.w}
                 height={b.h}
               />
               <text className="plan-letter" x={b.x + 12} y={b.y + 24}>
-                {b.c ? 'Blok C' : b.letter}
+                {b.letter}
               </text>
             </g>
           ))}
