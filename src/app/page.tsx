@@ -132,6 +132,23 @@ export default function DashboardPage() {
             <span className="h1-big">Blok&nbsp;{block}</span>
           </h1>
 
+          <dl className="stage-mini">
+            <div>
+              <dt>patroli berjalan</dt>
+              <dd>{activePatrols.length}</dd>
+            </div>
+            <div>
+              <dt>pos dicek</dt>
+              <dd>
+                {checked.length}/{checkpoints.length}
+              </dd>
+            </div>
+            <div>
+              <dt>laporan baru</dt>
+              <dd>{open.length}</dd>
+            </div>
+          </dl>
+
           <p className="readout" aria-live="polite">
             <span className="readout-name">{litPost.name}</span>
             <span className="readout-who">

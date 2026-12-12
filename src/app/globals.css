@@ -781,7 +781,6 @@ main:has(> .stage) { padding-top: 0; }
 .night-map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 .map-far { fill: var(--color-far); stroke: var(--color-far-edge); stroke-width: 1; }
-.plan-letter-far { fill: var(--color-muted); opacity: 0.8; }
 .map-letters .plan-letter { paint-order: stroke; stroke: var(--color-paper); stroke-width: 4px; stroke-linejoin: round; fill: var(--color-ink-soft); }
 .map-trail { fill: none; stroke: var(--color-wood-light); stroke-width: 2.5; stroke-dasharray: 3 8; stroke-linecap: round; }
 .map-beam,
@@ -1214,4 +1213,34 @@ h3 { hyphens: none; overflow-wrap: normal; }
   .mutasi { padding: var(--space-md); }
   .mutasi-line { grid-template-columns: minmax(0, 1fr); gap: var(--space-3xs); }
   .mutasi-actions .btn { flex: 1 1 100%; }
+}
+
+.stage-mini { display: none; }
+
+@media (max-width: 46rem) {
+  .stage-mini {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs) var(--space-md);
+    margin: 0;
+    padding: var(--space-xs) 0;
+    border-block: 1px solid var(--color-rule);
+    width: 100%;
+  }
+  .stage-mini div { display: flex; align-items: baseline; gap: var(--space-2xs); }
+  .stage-mini dd { order: -1; margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 1.5rem; line-height: 1.1; color: var(--color-beam); font-variant-numeric: tabular-nums; }
+  .stage-mini dt { font-size: 0.9375rem; color: var(--color-ink-soft); }
+}
+
+.feed-state { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-xs); }
+.btn-small { min-height: 44px; padding: 0 var(--space-md); font-size: 0.875rem; white-space: nowrap; }
+.feed-done:empty { display: none; }
+.feed-done { margin-top: var(--space-sm); }
+
+.offhours { padding: var(--space-md); border: 1px solid var(--color-warn); border-left-width: 4px; background: var(--color-beam-wash); }
+.offhours-title { font-weight: 700; color: var(--color-warn); margin-bottom: var(--space-2xs); }
+.form .confirm { border-color: var(--color-warn); background: var(--color-beam-wash); }
+
+@media (max-width: 46rem) {
+  .feed-state { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
 }

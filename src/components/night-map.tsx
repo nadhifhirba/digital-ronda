@@ -138,15 +138,6 @@ export default function NightMap({ checkpoints, lit, onPick, label }: Props) {
             Blok {b.letter}
           </text>
         ))}
-        <text
-          className="plan-letter plan-letter-far"
-          x={-16}
-          y={206 + 6 * u}
-          textAnchor="end"
-          style={{ fontSize: 16 * u }}
-        >
-          RW 07, sebelah
-        </text>
       </g>
 
       {checkpoints.map((cp, i) => {

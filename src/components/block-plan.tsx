@@ -3,9 +3,9 @@ import type { Checkpoint } from '@/lib/store';
 
 export const POINTS: Record<string, { x: number; y: number; letter: string }> = {
   'cp-1': { x: 104, y: 120, letter: 'A' },
-  'cp-2': { x: 352, y: 112, letter: 'B' },
-  'cp-3': { x: 505, y: 190, letter: 'C' },
-  'cp-4': { x: 130, y: 300, letter: 'D' },
+  'cp-2': { x: 318, y: 112, letter: 'B' },
+  'cp-3': { x: 494, y: 190, letter: 'C' },
+  'cp-4': { x: 116, y: 300, letter: 'D' },
   'cp-5': { x: 336, y: 508, letter: 'G' },
 };
 

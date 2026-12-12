@@ -53,6 +53,7 @@ type DigitalRondaStore = {
   raiseEmergency: (location: string, officer?: string) => Report;
   startPatrol: (route: string, officer: string) => Patrol;
   finishPatrol: (patrolId: string) => void;
+  setReportStatus: (reportId: string, status: ReportStatus) => void;
   markCheckpointChecked: (checkpointId: string, checkedBy: string) => void;
 };
 
@@ -303,12 +304,12 @@ export const jadwalRingkas = () => {
 };
 
 export const members = [
-  { id: 'm-1', name: 'Budi Santoso', role: 'Koordinator ronda', shift: giliran(1) },
-  { id: 'm-2', name: 'Sari Lestari', role: 'Operator laporan', shift: giliran(1) },
-  { id: 'm-3', name: 'Rizal Pratama', role: 'Patroli keliling', shift: giliran(2) },
-  { id: 'm-4', name: 'Maya Putri', role: 'Kontrol pintu gerbang', shift: giliran(2) },
-  { id: 'm-5', name: 'Deni Wicaksono', role: 'Monitoring kamera', shift: giliran(3) },
-  { id: 'm-6', name: 'Fajar Hidayat', role: 'Cadangan cepat tanggap', shift: `Siaga ${giliran()}` },
+  { id: 'm-1', name: 'Budi Santoso', role: 'Koordinator ronda', slot: 1, shift: giliran(1) },
+  { id: 'm-2', name: 'Sari Lestari', role: 'Operator laporan', slot: 1, shift: giliran(1) },
+  { id: 'm-3', name: 'Rizal Pratama', role: 'Patroli keliling', slot: 2, shift: giliran(2) },
+  { id: 'm-4', name: 'Maya Putri', role: 'Kontrol pintu gerbang', slot: 2, shift: giliran(2) },
+  { id: 'm-5', name: 'Deni Wicaksono', role: 'Monitoring kamera', slot: 3, shift: giliran(3) },
+  { id: 'm-6', name: 'Fajar Hidayat', role: 'Cadangan cepat tanggap', slot: null, shift: `Siaga ${giliran()}` },
 ];
 
 export const routeOf = (patrol: Patrol) => patrolRoutes.find((r) => patrol.route.startsWith(r.name));
@@ -380,6 +381,11 @@ export const useDigitalRondaStore = create<DigitalRondaStore>()(
       finishPatrol: (patrolId) => {
         set((state) => ({
           patrols: state.patrols.map((patrol) => (patrol.id === patrolId ? { ...patrol, status: 'selesai' } : patrol)),
+        }));
+      },
+      setReportStatus: (reportId, status) => {
+        set((state) => ({
+          reports: state.reports.map((report) => (report.id === reportId ? { ...report, status } : report)),
         }));
       },
       markCheckpointChecked: (checkpointId, checkedBy) => {

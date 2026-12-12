@@ -15,7 +15,15 @@ const groupLabel: Record<ReportStatus, string> = {
   selesai: 'Sudah selesai',
 };
 
-function FeedRow({ report }: { report: Report }) {
+const nextStep: Partial<Record<ReportStatus, { to: ReportStatus; label: string }>> = {
+  baru: { to: 'diproses', label: 'Tandai ditangani' },
+  diproses: { to: 'selesai', label: 'Tandai selesai' },
+};
+
+type Advance = (report: Report, to: ReportStatus) => void;
+
+function FeedRow({ report, onAdvance }: { report: Report; onAdvance?: Advance }) {
+  const step = onAdvance ? nextStep[report.status] : undefined;
   return (
     <li className="feed-row">
       <span className="feed-time" suppressHydrationWarning>
@@ -29,17 +37,30 @@ function FeedRow({ report }: { report: Report }) {
       </div>
       <span className="feed-state">
         <StatusPill status={report.status} />
+        {step ? (
+          <button type="button" className="btn btn-outline btn-small" onClick={() => onAdvance!(report, step.to)}>
+            {step.label}
+          </button>
+        ) : null}
       </span>
     </li>
   );
 }
 
-export default function ReportFeed({ reports, grouped = true }: { reports: Report[]; grouped?: boolean }) {
+export default function ReportFeed({
+  reports,
+  grouped = true,
+  onAdvance,
+}: {
+  reports: Report[];
+  grouped?: boolean;
+  onAdvance?: Advance;
+}) {
   if (!grouped) {
     return (
       <ol className="feed">
         {reports.map((report) => (
-          <FeedRow key={report.id} report={report} />
+          <FeedRow key={report.id} report={report} onAdvance={onAdvance} />
         ))}
       </ol>
     );
@@ -55,7 +76,7 @@ export default function ReportFeed({ reports, grouped = true }: { reports: Repor
           </h3>
           <ol className="feed">
             {group.items.map((report) => (
-              <FeedRow key={report.id} report={report} />
+              <FeedRow key={report.id} report={report} onAdvance={onAdvance} />
             ))}
           </ol>
         </section>

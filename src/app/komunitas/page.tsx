@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import PostPicker from '@/components/post-picker';
 import ReportFeed from '@/components/report-feed';
@@ -26,6 +26,8 @@ const announcements = [
 
 export default function KomunitasPage() {
   const reports = useDigitalRondaStore((state) => state.reports);
+  const setReportStatus = useDigitalRondaStore((state) => state.setReportStatus);
+  const [done, setDone] = useState('');
 
   const recent = useMemo(() => sortReports(reports).slice(0, 4), [reports]);
 
@@ -45,7 +47,18 @@ export default function KomunitasPage() {
             <h2>Laporan warga</h2>
             <span className="note">{reports.length} laporan di feed, yang belum ditangani di atas</span>
           </div>
-          <ReportFeed reports={recent} />
+          <ReportFeed
+            reports={recent}
+            onAdvance={(report, to) => {
+              setReportStatus(report.id, to);
+              setDone(
+                `${report.location} ${to === 'selesai' ? 'ditandai selesai' : 'ditandai sedang ditangani'}.`,
+              );
+            }}
+          />
+          <p className="note feed-done" role="status">
+            {done}
+          </p>
         </section>
 
         <section>

@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, PlayCircle, TriangleAlert } from 'lucide-react';
 import BlockPlan from '@/components/block-plan';
-import { overdueMinutes, patrolRoutes, routeOf, useDigitalRondaStore } from '@/lib/store';
+import { formatSpan, onShift, overdueMinutes, patrolRoutes, routeOf, shiftState, useDigitalRondaStore } from '@/lib/store';
+import useNow from '@/components/use-now';
 import { formatRelativeTime, timeFormatter } from '@/lib/format';
 
 export default function PatroliPage() {
@@ -15,6 +16,11 @@ export default function PatroliPage() {
   const [officer, setOfficer] = useState('Regu Malam');
   const [routeId, setRouteId] = useState(patrolRoutes[1].id);
   const [notice, setNotice] = useState('');
+  const [offConfirm, setOffConfirm] = useState(false);
+  const now = useNow();
+  const shift = now === null ? null : shiftState(now);
+  const offHours = shift?.kind === 'siang';
+  const offShift = (patrol: { startTime: string }) => !onShift(new Date(patrol.startTime).getTime());
 
   const active = useMemo(() => patrols.filter((p) => p.status === 'aktif'), [patrols]);
   const picked = patrolRoutes.find((r) => r.id === routeId) ?? patrolRoutes[0];
@@ -41,14 +47,23 @@ export default function PatroliPage() {
         : '';
   const [officerTouched, setOfficerTouched] = useState(false);
 
-  const handleStart = () => {
+  const handleStart = (outside = false) => {
     if (officerError) {
       setOfficerTouched(true);
       return;
     }
+    if (offHours && !outside) {
+      setOffConfirm(true);
+      return;
+    }
     const name = officerName;
     startPatrol(`${picked.name}: ${picked.route}`, name);
-    flash(`${name} mulai ${picked.name}. Tercatat di log putaran ini.`);
+    setOffConfirm(false);
+    flash(
+      outside
+        ? `${name} mulai ${picked.name} di luar jam ronda. Dicatat terpisah, tidak masuk rekap malam.`
+        : `${name} mulai ${picked.name}. Tercatat di log putaran ini.`,
+    );
   };
 
   return (
@@ -127,7 +142,33 @@ export default function PatroliPage() {
             </div>
           </div>
 
-          <div className="form-foot">
+          {offHours && shift?.kind === 'siang' ? (
+            <div className="offhours" role="note">
+              <p className="offhours-title">Belum jam ronda</p>
+              <p className="note">
+                Pos dijaga 23.00 sampai 04.00 WIB, mulai {formatSpan(shift.minutesToStart)} lagi. Patroli yang dimulai
+                sekarang dicatat di luar jadwal dan tidak masuk rekap malam.
+              </p>
+            </div>
+          ) : null}
+
+          {offConfirm && offHours ? (
+            <div className="confirm" role="alertdialog" aria-labelledby="off-title">
+              <p id="off-title" className="confirm-title">
+                Catat {picked.name} sekarang, di luar jam ronda?
+              </p>
+              <div className="actions">
+                <button type="button" className="btn btn-primary" onClick={() => handleStart(true)}>
+                  Ya, catat di luar jadwal
+                </button>
+                <button type="button" className="btn btn-outline" onClick={() => setOffConfirm(false)}>
+                  Batal
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="form-foot" hidden={offConfirm && offHours}>
             <button type="submit" className="btn btn-primary" disabled={Boolean(officerError)}>
               <PlayCircle size={17} aria-hidden="true" />
               Mulai patroli
@@ -135,7 +176,9 @@ export default function PatroliPage() {
             <span className="form-reason">
               {officerError
                 ? `Belum bisa dimulai: ${officerError.charAt(0).toLowerCase()}${officerError.slice(1)}`
-                : 'Regu tercatat aktif sampai ditandai selesai.'}
+                : offHours
+                  ? 'Di luar jam ronda, akan diminta konfirmasi.'
+                  : 'Regu tercatat aktif sampai ditandai selesai.'}
             </span>
           </div>
 
@@ -163,7 +206,9 @@ export default function PatroliPage() {
                   <p className="row-sub">{patrol.route}</p>
                 </div>
                 <div className="lamp-meta">
-                  {late > 0 ? (
+                  {offShift(patrol) ? (
+                    <span className="state state-idle">Di luar jam ronda</span>
+                  ) : late > 0 ? (
                     <span className="state state-late" suppressHydrationWarning>
                       <TriangleAlert size={16} aria-hidden="true" />
                       Lewat {late} menit dari {route?.minutes} menit
@@ -209,7 +254,10 @@ export default function PatroliPage() {
                 </span>
                 <div>
                   <p className="row-title">{patrol.officer}</p>
-                  <p className="row-sub">{patrol.route}</p>
+                  <p className="row-sub">
+                    {patrol.route}
+                    {offShift(patrol) ? ', di luar jam ronda' : ''}
+                  </p>
                 </div>
               </li>
             ))}

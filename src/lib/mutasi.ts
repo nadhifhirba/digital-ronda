@@ -1,5 +1,5 @@
 import { formatClock } from '@/lib/format';
-import { jadwalJaga, overdueMinutes, routeOf, shiftState, type Checkpoint, type Patrol, type Report } from '@/lib/store';
+import { jadwalJaga, members, onShift, overdueMinutes, routeOf, shiftState, type Checkpoint, type Patrol, type Report } from '@/lib/store';
 
 const HOUR = 60 * 60 * 1000;
 const WIB = 7 * HOUR;
@@ -21,6 +21,12 @@ const shiftStart = (at: number) => {
   return tonight <= at ? tonight : tonight - 24 * HOUR;
 };
 
+const clockOf = (hhmm: string) => {
+  const [h, m] = hhmm.split(/[.:]/).map(Number);
+  const minutes = h * 60 + m;
+  return minutes < 12 * 60 ? minutes + 24 * 60 : minutes;
+};
+
 export type Mutasi = { title: string; lines: { label: string; text: string; tone?: 'warn' }[]; stamp: string };
 
 export function buildMutasi(
@@ -29,7 +35,9 @@ export function buildMutasi(
 ): Mutasi {
   const shift = shiftState(at);
   const since = shiftStart(at);
-  const nightPatrols = patrols.filter((p) => new Date(p.startTime).getTime() >= since);
+  const sinceShift = patrols.filter((p) => new Date(p.startTime).getTime() >= since);
+  const nightPatrols = sinceShift.filter((p) => onShift(new Date(p.startTime).getTime()));
+  const offPatrols = sinceShift.filter((p) => !nightPatrols.includes(p));
   const lines: Mutasi['lines'] = [];
 
   const title =
@@ -76,6 +84,48 @@ export function buildMutasi(
         ? 'Belum ada rute yang selesai.'
         : 'Belum ada patroli tercatat sejak pukul 23.00.',
   });
+
+  if (offPatrols.length) {
+    lines.push({
+      label: 'Luar jam',
+      text: `${offPatrols
+        .map((p) => `${routeOf(p)?.name ?? p.route} (${p.officer}, ${formatClock(p.startTime)})`)
+        .join(', ')}, tidak dihitung sebagai ronda.`,
+    });
+  }
+
+  const firstName = (name: string) => name.split(' ')[0];
+  const mentions = (text: string, name: string) => new RegExp(`\\b${name}\\b`, 'i').test(text);
+  const slotOf = (id: number | null) => jadwalJaga.putaran.find((p) => p.id === id);
+  lines.push({
+    label: 'Regu',
+    text: `${members
+      .map((member) => {
+        const name = firstName(member.name);
+        const slot = slotOf(member.slot);
+        const parts = [
+          ...checked.filter((c) => c.checkedBy === name).map((c) => `cek ${c.name} ${formatClock(c.lastChecked!)}`),
+          ...waiting.filter((c) => c.checkedBy === name).map((c) => `${c.name} belum dicek`),
+          ...nightPatrols
+            .filter((p) => mentions(p.officer, name))
+            .map((p) => `${routeOf(p)?.name ?? 'patroli'} ${p.status === 'aktif' ? 'berjalan' : 'selesai'}`),
+        ];
+        if (!parts.length) {
+          const later = shift.kind === 'jaga' && slot && clockOf(slot.from) > clockOf(shift.slot.from);
+          if (shift.kind === 'jaga' && slot?.id === shift.slot.id) parts.push('sedang jaga, belum ada catatan');
+          else if (later) parts.push(`giliran ${slot.from}`);
+          else parts.push(slot ? 'tidak ada catatan' : 'siaga, tidak ada catatan');
+        }
+        return `${name} (${slot ? slot.regu : 'siaga'}): ${parts.join(', ')}`;
+      })
+      .join('; ')}.`,
+    tone: shift.kind === 'siang' && members.some((m) => !hasActivity(m.name)) ? 'warn' : undefined,
+  });
+
+  function hasActivity(full: string) {
+    const name = firstName(full);
+    return checked.some((c) => c.checkedBy === name) || nightPatrols.some((p) => mentions(p.officer, name));
+  }
 
   const fresh = reports.filter((r) => r.status === 'baru');
   const panic = reports.filter((r) => r.id.startsWith('panic') && new Date(r.timestamp).getTime() >= since);
