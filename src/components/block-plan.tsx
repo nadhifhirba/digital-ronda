@@ -80,8 +80,8 @@ export default function BlockPlan({ checkpoints, lit, path, label }: Props) {
                 width={b.w}
                 height={b.h}
               />
-              <text className="plan-letter" x={b.x + 12} y={b.y + 24}>
-                {b.letter}
+              <text className="plan-letter" x={b.x + 12} y={b.y + 32}>
+                Blok {b.letter}
               </text>
             </g>
           ))}
@@ -127,10 +127,10 @@ export default function BlockPlan({ checkpoints, lit, path, label }: Props) {
               cy={p.y}
               r={on ? 9 : 6}
             />
-            <text className="pos-num" x={p.x + 16} y={p.y - 2}>
+            <text className="pos-num" x={p.x + 16} y={p.y - 6}>
               {i + 1}
             </text>
-            <text className="pos-time" x={p.x + 16} y={p.y + 18}>
+            <text className="pos-time" x={p.x + 16} y={p.y + 28}>
               {cp.hour}
             </text>
           </g>

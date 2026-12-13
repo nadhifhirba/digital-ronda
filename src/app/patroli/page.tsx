@@ -147,7 +147,7 @@ export default function PatroliPage() {
               <p className="offhours-title">Belum jam ronda</p>
               <p className="note">
                 Pos dijaga 23.00 sampai 04.00 WIB, mulai {formatSpan(shift.minutesToStart)} lagi. Patroli yang dimulai
-                sekarang dicatat di luar jadwal dan tidak masuk rekap malam.
+                sekarang dicatat di luar jadwal, tidak masuk rekap malam, dan diminta konfirmasi dulu.
               </p>
             </div>
           ) : null}
@@ -173,13 +173,13 @@ export default function PatroliPage() {
               <PlayCircle size={17} aria-hidden="true" />
               Mulai patroli
             </button>
-            <span className="form-reason">
-              {officerError
-                ? `Belum bisa dimulai: ${officerError.charAt(0).toLowerCase()}${officerError.slice(1)}`
-                : offHours
-                  ? 'Di luar jam ronda, akan diminta konfirmasi.'
+            {officerError || !offHours ? (
+              <span className="form-reason">
+                {officerError
+                  ? `Belum bisa dimulai: ${officerError.charAt(0).toLowerCase()}${officerError.slice(1)}`
                   : 'Regu tercatat aktif sampai ditandai selesai.'}
-            </span>
+              </span>
+            ) : null}
           </div>
 
           {notice ? (

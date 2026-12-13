@@ -1244,3 +1244,16 @@ h3 { hyphens: none; overflow-wrap: normal; }
 @media (max-width: 46rem) {
   .feed-state { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
 }
+
+.plan .plan-letter { font-size: 30px; }
+.plan .pos-time { font-size: 28px; }
+.plan .pos-num { font-size: 32px; }
+.pill, .state, .feed-time { font-size: 1rem; }
+.mutasi-items { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2xs); }
+.toast-slot { position: fixed; left: 50%; bottom: var(--space-lg); z-index: 330; width: min(36rem, calc(100% - var(--gutter) * 2)); transform: translateX(-50%); pointer-events: none; }
+.toast { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-sm) var(--space-md); background: var(--color-paper-3); border: 1px solid var(--color-beam); color: var(--color-ink); pointer-events: auto; }
+.toast-text { margin: 0; font-size: 1rem; }
+.toast .btn { flex: none; }
+@media (max-width: 46rem) {
+  .toast-slot { bottom: calc(var(--tab-h) + var(--space-sm)); }
+}

@@ -203,7 +203,7 @@ export function seedState(at: number) {
     {
       id: 'pt-3',
       officer: 'Sari & Maya',
-      route: 'Rute Selatan: Keliling gang timur',
+      route: 'Rute Selatan: Pos 5 → Pos 4 → Pos 3',
       startTime: minutesAgo(110),
       status: 'selesai',
     },
@@ -237,12 +237,12 @@ export const patrolRoutes = [
   {
     id: 'route-3',
     name: 'Rute Selatan',
-    route: 'Pos 5 → Gang Dahlia → Perum Cempaka',
+    route: 'Pos 5 → Pos 4 → Pos 3',
     stops: ['cp-5', 'cp-4', 'cp-3'],
     distance: '3,1 km',
     duration: '40 menit',
     minutes: 40,
-    focus: 'Area belakang dan akses sepi',
+    focus: 'Perum Cempaka, Gang Dahlia, dan akses belakang yang sepi',
   },
 ];
 
@@ -400,7 +400,17 @@ export const useDigitalRondaStore = create<DigitalRondaStore>()(
     }),
     {
       name: 'ronda-rw08',
-      version: 1,
+      version: 2,
+      migrate: (persisted) => {
+        const state = (persisted ?? {}) as Partial<DigitalRondaStore>;
+        return {
+          ...state,
+          patrols: (state.patrols ?? []).map((patrol) => {
+            const route = patrolRoutes.find((r) => patrol.route.startsWith(r.name));
+            return route ? { ...patrol, route: `${route.name}: ${route.route}` } : patrol;
+          }),
+        } as DigitalRondaStore;
+      },
       storage: createJSONStorage(() => window.localStorage),
       skipHydration: true,
       partialize: (state) => ({

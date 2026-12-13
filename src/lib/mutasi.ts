@@ -27,7 +27,7 @@ const clockOf = (hhmm: string) => {
   return minutes < 12 * 60 ? minutes + 24 * 60 : minutes;
 };
 
-export type Mutasi = { title: string; lines: { label: string; text: string; tone?: 'warn' }[]; stamp: string };
+export type Mutasi = { title: string; lines: { label: string; text: string; items?: string[]; tone?: 'warn' }[]; stamp: string };
 
 export function buildMutasi(
   { checkpoints, patrols, reports }: { checkpoints: Checkpoint[]; patrols: Patrol[]; reports: Report[] },
@@ -97,10 +97,7 @@ export function buildMutasi(
   const firstName = (name: string) => name.split(' ')[0];
   const mentions = (text: string, name: string) => new RegExp(`\\b${name}\\b`, 'i').test(text);
   const slotOf = (id: number | null) => jadwalJaga.putaran.find((p) => p.id === id);
-  lines.push({
-    label: 'Regu',
-    text: `${members
-      .map((member) => {
+  const crew = members.map((member) => {
         const name = firstName(member.name);
         const slot = slotOf(member.slot);
         const parts = [
@@ -117,8 +114,11 @@ export function buildMutasi(
           else parts.push(slot ? 'tidak ada catatan' : 'siaga, tidak ada catatan');
         }
         return `${name} (${slot ? slot.regu : 'siaga'}): ${parts.join(', ')}`;
-      })
-      .join('; ')}.`,
+      });
+  lines.push({
+    label: 'Regu',
+    text: `${crew.join('; ')}.`,
+    items: crew,
     tone: shift.kind === 'siang' && members.some((m) => !hasActivity(m.name)) ? 'warn' : undefined,
   });
 
@@ -161,4 +161,4 @@ export function buildMutasi(
 }
 
 export const mutasiText = (m: Mutasi) =>
-  [`*${m.title}*`, ...m.lines.map((l) => `${l.label}: ${l.text}`), m.stamp].join('\n');
+  [`*${m.title}*`, ...m.lines.map((l) => (l.items ? [`${l.label}:`, ...l.items.map((item) => `- ${item}`)].join('\n') : `${l.label}: ${l.text}`)), m.stamp].join('\n');

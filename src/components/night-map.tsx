@@ -11,7 +11,6 @@ const FAR_BLOCKS = [
   { x: -294, y: 224, w: 290, h: 152 },
   { x: -540, y: 412, w: 210, h: 340 },
   { x: -294, y: 412, w: 290, h: 340 },
-  { x: 644, y: 32, w: 160, h: 576 },
 ];
 
 const FAR_ROADS = [
@@ -23,7 +22,7 @@ const FAR_ROADS = [
 ];
 
 const VIEWS = {
-  wide: { box: '-560 -90 1240 775', scale: 1440 / 1240, ring: 88, aspect: 'xMidYMid slice' },
+  wide: { box: '-560 -90 1240 775', scale: 1440 / 1240, ring: 88, aspect: 'xMaxYMid slice' },
   narrow: { box: '10 16 620 608', scale: 390 / 620, ring: 100, aspect: 'xMidYMid meet' },
 } as const;
 

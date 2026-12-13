@@ -4,7 +4,9 @@ import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'rea
 import { BellRing, Camera, Ellipsis, Flame, ShieldAlert } from 'lucide-react';
 import PostPicker from '@/components/post-picker';
 import ReportFeed from '@/components/report-feed';
-import { newestFirst, useDigitalRondaStore, type ReportType } from '@/lib/store';
+import { newestFirst, useDigitalRondaStore, type Checkpoint, type ReportType } from '@/lib/store';
+
+const placeOf = (post: Checkpoint) => `${post.location}, dekat ${post.name}`;
 
 const types: { id: ReportType; label: string; icon: typeof ShieldAlert }[] = [
   { id: 'keamanan', label: 'Keamanan', icon: ShieldAlert },
@@ -18,10 +20,13 @@ const MAX_PHOTO = 8 * 1024 * 1024;
 export default function LaporPage() {
   const reports = useDigitalRondaStore((state) => state.reports);
   const submitReport = useDigitalRondaStore((state) => state.submitReport);
+  const checkpoints = useDigitalRondaStore((state) => state.checkpoints);
+  const [postId, setPostId] = useState('cp-3');
+  const postOf = (id: string) => checkpoints.find((c) => c.id === id) ?? checkpoints[0];
 
   const [type, setType] = useState<ReportType | null>(null);
   const [description, setDescription] = useState('');
-  const [location, setLocation] = useState('');
+  const [location, setLocation] = useState(() => placeOf(postOf('cp-3')));
   const [photoUrl, setPhotoUrl] = useState('');
   const [photoFile, setPhotoFile] = useState<{ name: string; url: string } | null>(null);
   const [photoFileError, setPhotoFileError] = useState('');
@@ -99,7 +104,7 @@ export default function LaporPage() {
 
     setType(null);
     setDescription('');
-    setLocation('');
+    setLocation(placeOf(postOf(postId)));
     setPhotoUrl('');
     setPhotoFile(null);
     setTouched({});
@@ -195,13 +200,16 @@ export default function LaporPage() {
               </span>
             ) : (
               <span className="field-hint" id="lokasi-hint">
-                Ketik nama blok atau nomor rumah, atau ketuk pos terdekat di peta.
+                Terisi dari pos yang dipilih di peta. Ubah bila ada nomor rumah yang lebih tepat.
               </span>
             )}
             <PostPicker
               label="Peta blok RW 08, pilih pos terdekat dari kejadian"
               hint="Memilih pos mengisi kolom lokasi."
-              onPick={(post) => setLocation(`${post.location}, dekat ${post.name}`)}
+              onPick={(post) => {
+                setPostId(post.id);
+                setLocation(placeOf(post));
+              }}
             />
           </div>
 

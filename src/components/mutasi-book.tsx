@@ -35,7 +35,17 @@ export default function MutasiBook({ now }: { now: number }) {
         {entry.lines.map((line) => (
           <div key={line.label} className="mutasi-line" data-tone={line.tone}>
             <dt>{line.label}</dt>
-            <dd>{line.text}</dd>
+            <dd>
+              {line.items ? (
+                <ul className="mutasi-items">
+                  {line.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : (
+                line.text
+              )}
+            </dd>
           </div>
         ))}
       </dl>

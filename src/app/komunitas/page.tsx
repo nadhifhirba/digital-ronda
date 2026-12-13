@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import PostPicker from '@/components/post-picker';
 import ReportFeed from '@/components/report-feed';
-import { jadwalRingkas, members, sortReports, useDigitalRondaStore } from '@/lib/store';
+import { jadwalRingkas, members, sortReports, useDigitalRondaStore, type ReportStatus } from '@/lib/store';
 
 const announcements = [
   {
@@ -27,7 +27,13 @@ const announcements = [
 export default function KomunitasPage() {
   const reports = useDigitalRondaStore((state) => state.reports);
   const setReportStatus = useDigitalRondaStore((state) => state.setReportStatus);
-  const [done, setDone] = useState('');
+  const [undo, setUndo] = useState<{ id: string; from: ReportStatus; text: string; at: number } | null>(null);
+
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
 
   const recent = useMemo(() => sortReports(reports).slice(0, 4), [reports]);
 
@@ -51,14 +57,34 @@ export default function KomunitasPage() {
             reports={recent}
             onAdvance={(report, to) => {
               setReportStatus(report.id, to);
-              setDone(
-                `${report.location} ${to === 'selesai' ? 'ditandai selesai' : 'ditandai sedang ditangani'}.`,
-              );
+              setUndo({
+                id: report.id,
+                from: report.status,
+                at: Date.now(),
+                text:
+                  to === 'selesai'
+                    ? `${report.location} ditandai selesai, pindah ke grup Sudah selesai.`
+                    : `${report.location} ditandai ditangani, pindah ke grup Sedang diproses.`,
+              });
             }}
           />
-          <p className="note feed-done" role="status">
-            {done}
-          </p>
+          <div className="toast-slot" role="status" aria-live="polite">
+            {undo ? (
+              <div className="toast" key={undo.at}>
+                <p className="toast-text">{undo.text}</p>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-small"
+                  onClick={() => {
+                    setReportStatus(undo.id, undo.from);
+                    setUndo(null);
+                  }}
+                >
+                  Batalkan
+                </button>
+              </div>
+            ) : null}
+          </div>
         </section>
 
         <section>
