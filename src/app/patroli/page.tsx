@@ -89,7 +89,7 @@ export default function PatroliPage() {
         </div>
 
         <form
-          className="form"
+          className="form patrol-form"
           onSubmit={(event) => {
             event.preventDefault();
             handleStart();
@@ -142,45 +142,48 @@ export default function PatroliPage() {
             </div>
           </div>
 
-          {offHours && shift?.kind === 'siang' ? (
-            <div className="offhours" role="note">
-              <p className="offhours-title">Belum jam ronda</p>
-              <p className="note">
-                Pos dijaga 23.00 sampai 04.00 WIB, mulai {formatSpan(shift.minutesToStart)} lagi. Patroli yang dimulai
-                sekarang dicatat di luar jadwal, tidak masuk rekap malam, dan diminta konfirmasi dulu.
-              </p>
-            </div>
-          ) : null}
-
-          {offConfirm && offHours ? (
-            <div className="confirm" role="alertdialog" aria-labelledby="off-title">
-              <p id="off-title" className="confirm-title">
-                Catat {picked.name} sekarang, di luar jam ronda?
-              </p>
-              <div className="actions">
-                <button type="button" className="btn btn-primary" onClick={() => handleStart(true)}>
-                  Ya, catat di luar jadwal
-                </button>
-                <button type="button" className="btn btn-outline" onClick={() => setOffConfirm(false)}>
-                  Batal
-                </button>
-              </div>
-            </div>
-          ) : null}
-
           <div className="form-foot" hidden={offConfirm && offHours}>
             <button type="submit" className="btn btn-primary" disabled={Boolean(officerError)}>
               <PlayCircle size={17} aria-hidden="true" />
               Mulai patroli
             </button>
-            {officerError || !offHours ? (
-              <span className="form-reason">
-                {officerError
-                  ? `Belum bisa dimulai: ${officerError.charAt(0).toLowerCase()}${officerError.slice(1)}`
+            <span className="form-reason">
+              {officerError
+                ? `Belum bisa dimulai: ${officerError.charAt(0).toLowerCase()}${officerError.slice(1)}`
+                : offHours
+                  ? 'Di luar jam ronda, diminta konfirmasi sekali lagi.'
                   : 'Regu tercatat aktif sampai ditandai selesai.'}
-              </span>
-            ) : null}
+            </span>
           </div>
+
+          {offHours && shift?.kind === 'siang' ? (
+            <div
+              className="offhours"
+              role={offConfirm ? 'alertdialog' : 'note'}
+              aria-labelledby={offConfirm ? 'off-title' : undefined}
+            >
+              <p className="offhours-title">Belum jam ronda</p>
+              <p className="note">
+                Pos dijaga 23.00 sampai 04.00 WIB, mulai {formatSpan(shift.minutesToStart)} lagi. Patroli yang dimulai
+                sekarang dicatat di luar jadwal, tidak masuk rekap malam, dan diminta konfirmasi dulu.
+              </p>
+              {offConfirm ? (
+                <div className="offhours-ask">
+                  <p id="off-title" className="confirm-title">
+                    Catat {picked.name} sekarang, di luar jam ronda?
+                  </p>
+                  <div className="actions">
+                    <button type="button" className="btn btn-primary" onClick={() => handleStart(true)}>
+                      Ya, catat di luar jadwal
+                    </button>
+                    <button type="button" className="btn btn-outline" onClick={() => setOffConfirm(false)}>
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           {notice ? (
             <p className="notice" role="status">
