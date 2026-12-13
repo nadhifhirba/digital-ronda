@@ -1262,3 +1262,18 @@ h3 { hyphens: none; overflow-wrap: normal; }
 @media (max-width: 46rem) {
   .toast-slot { bottom: calc(var(--tab-h) + var(--space-sm)); }
 }
+
+body {
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:is(button, a, summary, [role='button']) {
+  touch-action: manipulation;
+}
+
+@media (max-width: 640px) {
+  :is(input, select, textarea) {
+    font-size: max(16px, 1em);
+  }
+}

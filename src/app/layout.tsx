@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { SwRegister } from '@/components/sw-register';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import '@fontsource/chivo/latin-400.css';
@@ -12,12 +13,15 @@ import Clock from '@/components/clock';
 import StoreSync from '@/components/store-sync';
 
 export const metadata: Metadata = {
+  appleWebApp: { capable: true, title: 'Ronda' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
   title: 'Ronda, jadwal dan laporan ronda RW 08',
   description:
     'Jadwal ronda, peta pos, dan laporan warga RW 08 dalam satu layar malam. Data contoh tersimpan di peramban.',
 };
 
 export const viewport: Viewport = {
+  viewportFit: 'cover',
   width: 'device-width',
   initialScale: 1,
   themeColor: '#0a0c10',
@@ -27,6 +31,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="id">
       <body>
+        <SwRegister />
         <StoreSync />
         <a className="skip" href="#main">
           Lewati ke konten
