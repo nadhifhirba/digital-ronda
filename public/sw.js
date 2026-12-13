@@ -1,4 +1,5 @@
-const VERSION = 'digital-ronda-v1';
+// Bump VERSION whenever icons or the offline page change; they are cached until it moves.
+const VERSION = 'digital-ronda-v2';
 const SHELL = ['/', '/offline'];
 
 self.addEventListener('install', (event) => {
@@ -29,8 +30,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(VERSION).then((cache) => cache.put(request, copy));
+          if (res.ok && !res.redirected) {
+            const copy = res.clone();
+            caches.open(VERSION).then((cache) => cache.put(request, copy));
+          }
           return res;
         })
         .catch(async () => (await caches.match(request)) || caches.match('/offline')),

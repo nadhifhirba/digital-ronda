@@ -13,7 +13,7 @@ import Clock from '@/components/clock';
 import StoreSync from '@/components/store-sync';
 
 export const metadata: Metadata = {
-  appleWebApp: { capable: true, title: 'Ronda' },
+  appleWebApp: { capable: true, title: 'Ronda', statusBarStyle: 'black' },
   icons: { apple: '/icons/apple-touch-icon.png' },
   title: 'Ronda, jadwal dan laporan ronda RW 08',
   description:
