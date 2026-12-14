@@ -91,24 +91,28 @@ export default function NightMap({ checkpoints, lit, onPick, label }: Props) {
         <clipPath id="night-beam-clip">
           <circle cx="0" cy="0" r={view.ring} />
         </clipPath>
-        <g id="night-blocks">
-          {FAR_BLOCKS.map((b, i) => (
-            <rect key={i} className="map-far" x={b.x} y={b.y} width={b.w} height={b.h} />
-          ))}
-          {BLOCKS.map((b) => (
+      </defs>
+
+      <g aria-hidden="true">
+        {FAR_BLOCKS.map((b, i) => (
+          <rect key={i} className="map-far" x={b.x} y={b.y} width={b.w} height={b.h} />
+        ))}
+        {BLOCKS.map((b) => {
+          const post = checkpoints.find((c) => POINTS[c.id]?.letter === b.letter);
+          const on = POINTS[lit]?.letter === b.letter;
+          return (
             <rect
               key={b.letter}
-              className={POINTS[lit]?.letter === b.letter ? 'plan-block plan-block-lit' : 'plan-block'}
+              className={`plan-block${on ? ' plan-block-lit' : ''}${post ? ' plan-block-pick' : ''}`}
               x={b.x}
               y={b.y}
               width={b.w}
               height={b.h}
+              onClick={post ? () => onPick(post.id) : undefined}
             />
-          ))}
-        </g>
-      </defs>
-
-      <use href="#night-blocks" />
+          );
+        })}
+      </g>
 
       <polyline className="map-trail" points={trail} />
 
@@ -124,6 +128,8 @@ export default function NightMap({ checkpoints, lit, onPick, label }: Props) {
         </g>
         <circle className="beam-ring" cx="0" cy="0" r={view.ring} />
       </g>
+
+      <circle key={lit} className="beam-land" cx={focus.x} cy={focus.y} r={view.ring} aria-hidden="true" />
 
       <g className="map-letters" aria-hidden="true">
         {BLOCKS.map((b) => (

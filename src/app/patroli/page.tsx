@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, PlayCircle, TriangleAlert } from 'lucide-react';
 import BlockPlan from '@/components/block-plan';
-import { formatSpan, onShift, overdueMinutes, patrolRoutes, routeOf, shiftState, useDigitalRondaStore } from '@/lib/store';
+import { formatSpan, jadwalJaga, onShift, overdueMinutes, patrolRoutes, routeOf, shiftState, useDigitalRondaStore } from '@/lib/store';
 import useNow from '@/components/use-now';
 import { formatRelativeTime, timeFormatter } from '@/lib/format';
 
@@ -13,14 +13,29 @@ export default function PatroliPage() {
   const startPatrol = useDigitalRondaStore((state) => state.startPatrol);
   const finishPatrol = useDigitalRondaStore((state) => state.finishPatrol);
 
-  const [officer, setOfficer] = useState('Regu Malam');
+  const [officer, setOfficer] = useState('');
   const [routeId, setRouteId] = useState(patrolRoutes[1].id);
+  const [startPost, setStartPost] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [offConfirm, setOffConfirm] = useState(false);
   const now = useNow();
   const shift = now === null ? null : shiftState(now);
   const offHours = shift?.kind === 'siang';
   const offShift = (patrol: { startTime: string }) => !onShift(new Date(patrol.startTime).getTime());
+  const reguOnDuty = shift?.kind === 'jaga' ? shift.slot.regu : null;
+
+  useEffect(() => {
+    const pos = new URLSearchParams(window.location.search).get('pos');
+    if (!pos) return;
+    const route = patrolRoutes.find((r) => r.stops[0] === pos) ?? patrolRoutes.find((r) => r.stops.includes(pos));
+    if (!route) return;
+    setRouteId(route.id);
+    setStartPost(pos);
+  }, []);
+
+  useEffect(() => {
+    if (reguOnDuty) setOfficer((current) => current || reguOnDuty);
+  }, [reguOnDuty]);
 
   const active = useMemo(() => patrols.filter((p) => p.status === 'aktif'), [patrols]);
   const picked = patrolRoutes.find((r) => r.id === routeId) ?? patrolRoutes[0];
@@ -37,15 +52,11 @@ export default function PatroliPage() {
     window.setTimeout(() => setNotice(''), 4000);
   };
 
-  const officerName = officer.trim();
-  const officerError = !officerName
-    ? 'Nama regu wajib diisi.'
-    : officerName.length < 3
-      ? 'Nama regu minimal 3 huruf.'
-      : officerName.length > 40
-        ? 'Nama regu maksimal 40 huruf.'
-        : '';
+  const officerName = officer;
+  const officerError = officer ? '' : 'Pilih regu yang jalan.';
   const [officerTouched, setOfficerTouched] = useState(false);
+  const startStop = startPost && picked.stops.includes(startPost) ? startPost : picked.stops[0];
+  const startIndex = checkpoints.findIndex((c) => c.id === startStop) + 1;
 
   const handleStart = (outside = false) => {
     if (officerError) {
@@ -79,12 +90,13 @@ export default function PatroliPage() {
             <BlockPlan
               checkpoints={checkpoints}
               path={picked.stops}
-              lit={picked.stops[0]}
+              lit={startStop}
               label={`Rute ${picked.name} di peta blok RW 08`}
             />
           </div>
           <p className="note" style={{ marginTop: 'var(--space-md)' }}>
-            Garis terang mengikuti {picked.name}: {picked.route}. {picked.distance}, {picked.duration}.
+            Garis terang mengikuti {picked.name}: {picked.route}. {picked.distance}, {picked.duration}. Senter
+            menandai Pos {startIndex}, titik mulai.
           </p>
         </div>
 
@@ -95,30 +107,39 @@ export default function PatroliPage() {
             handleStart();
           }}
         >
-          <label className="field">
-            <span className="field-label">
-              Nama regu atau petugas <span className="req">wajib</span>
+          <div className="field" role="group" aria-labelledby="regu-label" aria-describedby="regu-hint">
+            <span className="field-label" id="regu-label">
+              Regu yang jalan <span className="req">wajib</span>
             </span>
-            <input
-              className="input"
-              name="regu"
-              value={officer}
-              onChange={(event) => setOfficer(event.target.value)}
-              onBlur={() => setOfficerTouched(true)}
-              autoComplete="name"
-              aria-invalid={Boolean(officerError && officerTouched)}
-              aria-describedby="regu-hint"
-            />
+            <div className="choices choices-3">
+              {jadwalJaga.putaran.map((slot) => (
+                <button
+                  key={slot.id}
+                  type="button"
+                  className="choice"
+                  aria-pressed={officer === slot.regu}
+                  onClick={() => {
+                    setOfficer(slot.regu);
+                    setOfficerTouched(false);
+                  }}
+                >
+                  <span className="choice-main">{slot.regu}</span>
+                  <span className="choice-sub">
+                    {slot.from} sampai {slot.to}
+                  </span>
+                </button>
+              ))}
+            </div>
             {officerError && officerTouched ? (
               <span className="field-error" id="regu-hint" role="alert">
                 {officerError}
               </span>
             ) : (
               <span className="field-hint" id="regu-hint">
-                Nama ini muncul di log patroli.
+                {reguOnDuty ? `${reguOnDuty} sedang jaga, sudah dipilih. ` : ''}Regu ini muncul di log patroli.
               </span>
             )}
-          </label>
+          </div>
 
           <div className="field">
             <span className="field-label">Rute malam ini</span>
@@ -143,9 +164,9 @@ export default function PatroliPage() {
           </div>
 
           <div className="form-foot" hidden={offConfirm && offHours}>
-            <button type="submit" className="btn btn-primary" disabled={Boolean(officerError)}>
+            <button type="submit" className="btn btn-primary">
               <PlayCircle size={17} aria-hidden="true" />
-              Mulai patroli
+              Mulai dari Pos {startIndex}
             </button>
             <span className="form-reason">
               {officerError
@@ -196,8 +217,11 @@ export default function PatroliPage() {
       <section className="section">
         <div className="section-head">
           <h2>Regu yang sedang berjalan</h2>
-          <span className="note">{active.length} regu di jalan</span>
+          {active.length > 0 ? <span className="note">{active.length} regu di jalan</span> : null}
         </div>
+        {active.length === 0 ? (
+          <p className="note">Belum ada regu di jalan. Pilih regu dan rute di atas untuk mulai.</p>
+        ) : (
         <div className="lamps">
           {active.map((patrol) => {
             const late = overdueMinutes(patrol);
@@ -237,8 +261,8 @@ export default function PatroliPage() {
               </article>
             );
           })}
-          {active.length === 0 ? <p className="notice">Belum ada regu di jalan. Mulai satu rute di atas.</p> : null}
         </div>
+        )}
       </section>
 
       <section className="section">

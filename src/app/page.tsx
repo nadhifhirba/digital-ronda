@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Phone, Siren } from 'lucide-react';
+import { Footprints, Phone, Siren } from 'lucide-react';
 import Clock from '@/components/clock';
 import NightMap from '@/components/night-map';
 import ReportFeed from '@/components/report-feed';
 import MutasiBook from '@/components/mutasi-book';
 import useNow from '@/components/use-now';
 import { POINTS } from '@/components/block-plan';
-import { formatSpan, overdueMinutes, patrolRoutes, shiftState, sortReports, useDigitalRondaStore } from '@/lib/store';
+import { formatSpan, overdueMinutes, patrolRoutes, shiftState, sortReports, useDigitalRondaStore, type Report, type ReportStatus } from '@/lib/store';
 import { formatAgo } from '@/lib/format';
 
 const SWEEP_MS = 4200;
@@ -17,7 +17,7 @@ const SWEEP_MS = 4200;
 function Legend() {
   return (
     <details className="legend">
-      <summary aria-label="Arti simbol peta">Arti simbol</summary>
+      <summary>Arti simbol</summary>
       <ul aria-label="Arti simbol peta">
       <li>
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -59,6 +59,8 @@ export default function DashboardPage() {
   const reports = useDigitalRondaStore((state) => state.reports);
   const patrols = useDigitalRondaStore((state) => state.patrols);
   const raiseEmergency = useDigitalRondaStore((state) => state.raiseEmergency);
+  const setReportStatus = useDigitalRondaStore((state) => state.setReportStatus);
+  const [handled, setHandled] = useState('');
 
   const [lit, setLit] = useState('cp-3');
   const [sweeping, setSweeping] = useState(true);
@@ -94,6 +96,17 @@ export default function DashboardPage() {
   const recent = sortReports(reports).slice(0, 4);
   const litPost = checkpoints.find((c) => c.id === lit) ?? checkpoints[0];
   const block = POINTS[litPost.id]?.letter ?? 'C';
+  const nextPost = sweeping ? (checkpoints.find((c) => c.lastChecked === null) ?? litPost) : litPost;
+  const nextNumber = checkpoints.indexOf(nextPost) + 1;
+
+  const advance = (report: Report, to: ReportStatus) => {
+    setReportStatus(report.id, to);
+    setHandled(
+      to === 'selesai'
+        ? `${report.location} ditandai selesai.`
+        : `${report.location} ditandai ditangani, sekarang di grup Sedang diproses.`,
+    );
+  };
 
   return (
     <>
@@ -164,7 +177,11 @@ export default function DashboardPage() {
           </p>
 
           <div className="actions">
-            <Link href="/lapor" className="btn btn-primary">
+            <Link href={`/patroli?pos=${nextPost.id}`} className="btn btn-primary">
+              <Footprints size={18} aria-hidden="true" />
+              Mulai ronda dari Pos {nextNumber}
+            </Link>
+            <Link href="/lapor" className="btn btn-outline">
               Lapor kejadian
             </Link>
           </div>
@@ -244,6 +261,7 @@ export default function DashboardPage() {
       </section>
 
       <div className="wrap">
+        <div className="duo">
         {now !== null ? (
           <section className="section">
             <div className="section-head">
@@ -285,6 +303,7 @@ export default function DashboardPage() {
             })}
           </div>
         </section>
+        </div>
 
         <section className="section">
           <div className="section-head">
@@ -296,8 +315,11 @@ export default function DashboardPage() {
           {recent.length === 0 ? (
             <p className="notice">Belum ada laporan malam ini.</p>
           ) : (
-            <ReportFeed reports={recent} />
+            <ReportFeed reports={recent} onAdvance={advance} />
           )}
+          <p className="feed-done note" role="status">
+            {handled}
+          </p>
         </section>
       </div>
     </>
