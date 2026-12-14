@@ -22,7 +22,7 @@ export default function PatroliPage() {
   const shift = now === null ? null : shiftState(now);
   const offHours = shift?.kind === 'siang';
   const offShift = (patrol: { startTime: string }) => !onShift(new Date(patrol.startTime).getTime());
-  const reguOnDuty = shift?.kind === 'jaga' ? shift.slot.regu : null;
+  const reguOnDuty = shift?.kind === 'jaga' ? shift.slot.regu : shift?.kind === 'siang' ? shift.first.regu : null;
 
   useEffect(() => {
     const pos = new URLSearchParams(window.location.search).get('pos');
