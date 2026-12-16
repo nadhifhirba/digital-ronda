@@ -124,6 +124,7 @@ export default function LaporPage() {
           <div className="field">
             <span className="field-label" id="tipe-label">
               Jenis kejadian <span className="req">wajib</span>
+              <span className="field-pick">Pilih satu</span>
             </span>
             <div className="choices" role="group" aria-labelledby="tipe-label">
               {types.map((option) => {

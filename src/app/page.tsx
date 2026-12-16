@@ -1,58 +1,37 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Footprints, Phone, Siren } from 'lucide-react';
 import Clock from '@/components/clock';
-import NightMap from '@/components/night-map';
 import ReportFeed from '@/components/report-feed';
 import MutasiBook from '@/components/mutasi-book';
 import useNow from '@/components/use-now';
-import { POINTS } from '@/components/block-plan';
-import { formatSpan, overdueMinutes, patrolRoutes, shiftState, sortReports, useDigitalRondaStore, type Report, type ReportStatus } from '@/lib/store';
+import {
+  formatSpan,
+  members,
+  newestFirst,
+  overdueMinutes,
+  patrolRoutes,
+  routeOf,
+  shiftState,
+  sortReports,
+  useDigitalRondaStore,
+  type Report,
+  type ReportStatus,
+} from '@/lib/store';
 import { formatAgo } from '@/lib/format';
+import { RT_NAME, RW_NAME, typeLabel } from '@/lib/rt-area';
 
-const SWEEP_MS = 4200;
+const RtMap = dynamic(() => import('@/components/rt-map'), {
+  ssr: false,
+  loading: () => <div className="rt-map rt-map-wait" aria-hidden="true" />,
+});
 
-function Legend() {
-  return (
-    <details className="legend">
-      <summary>Arti simbol</summary>
-      <ul aria-label="Arti simbol peta">
-      <li>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path className="pos-hut pos-hut-done" d="M12 3 L22 15 H2 Z M5 15 H19 V21 H5 Z" transform="scale(0.8) translate(3 3)" />
-        </svg>
-        pos sudah dicek
-      </li>
-      <li>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path className="pos-hut pos-hut-wait" d="M12 3 L22 15 H2 Z M5 15 H19 V21 H5 Z" transform="scale(0.8) translate(3 3)" />
-        </svg>
-        belum dicek
-      </li>
-      <li>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle className="legend-ring" cx="12" cy="12" r="9" />
-        </svg>
-        jangkauan senter
-      </li>
-      <li>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <polygon className="legend-cone" points="2,12 22,5 22,19" />
-        </svg>
-        arah ke pos berikutnya
-      </li>
-      <li>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <line className="legend-trail" x1="2" y1="12" x2="22" y2="12" />
-        </svg>
-        urutan pos 1 sampai 5
-      </li>
-      </ul>
-    </details>
-  );
-}
+const SERIOUS = new Set(['keamanan', 'kebakaran', 'kecelakaan']);
+
+type Verdict = 'aman' | 'waspada' | 'darurat';
 
 export default function DashboardPage() {
   const checkpoints = useDigitalRondaStore((state) => state.checkpoints);
@@ -62,8 +41,7 @@ export default function DashboardPage() {
   const setReportStatus = useDigitalRondaStore((state) => state.setReportStatus);
   const [handled, setHandled] = useState('');
 
-  const [lit, setLit] = useState('cp-3');
-  const [sweeping, setSweeping] = useState(true);
+  const [picked, setPicked] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [panicSeconds, setPanicSeconds] = useState(0);
   const now = useNow();
@@ -76,28 +54,40 @@ export default function DashboardPage() {
     return () => window.clearInterval(timer);
   }, [panicSeconds]);
 
-  useEffect(() => {
-    if (!sweeping || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const order = checkpoints.map((c) => c.id);
-    const timer = window.setInterval(() => {
-      setLit((current) => order[(order.indexOf(current) + 1) % order.length]);
-    }, SWEEP_MS);
-    return () => window.clearInterval(timer);
-  }, [sweeping, checkpoints]);
-
-  const pick = (id: string) => {
-    setSweeping(false);
-    setLit(id);
-  };
-
   const activePatrols = patrols.filter((p) => p.status === 'aktif');
   const checked = checkpoints.filter((c) => c.lastChecked !== null);
   const open = reports.filter((r) => r.status === 'baru');
   const recent = sortReports(reports).slice(0, 4);
-  const litPost = checkpoints.find((c) => c.id === lit) ?? checkpoints[0];
-  const block = POINTS[litPost.id]?.letter ?? 'C';
-  const nextPost = sweeping ? (checkpoints.find((c) => c.lastChecked === null) ?? litPost) : litPost;
-  const nextNumber = checkpoints.indexOf(nextPost) + 1;
+  const firstOpenPost = checkpoints.find((c) => c.lastChecked === null) ?? checkpoints[0];
+  const post = checkpoints.find((c) => c.id === picked) ?? firstOpenPost;
+  const postNumber = checkpoints.indexOf(post) + 1;
+
+  const unresolved = reports.filter((r) => r.status !== 'selesai');
+  const panic = unresolved.find((r) => r.id.startsWith('panic-'));
+  const serious = unresolved.filter((r) => SERIOUS.has(r.type));
+  const verdict: Verdict = panic ? 'darurat' : serious.length > 0 ? 'waspada' : 'aman';
+  const tonight = newestFirst(reports).slice(0, 3);
+
+  const headline =
+    verdict === 'darurat'
+      ? `Darurat di ${RT_NAME}`
+      : verdict === 'waspada'
+        ? `${RT_NAME} waspada ${day ? 'semalam' : 'malam ini'}`
+        : `${RT_NAME} aman ${day ? 'semalam' : 'malam ini'}`;
+  const because =
+    verdict === 'darurat'
+      ? `Tombol darurat ditekan ${formatAgo(panic!.timestamp)} di ${panic!.location}. Telepon 110 atau 112 bila belum.`
+      : verdict === 'waspada'
+        ? `${serious.length} kejadian belum selesai, terbaru ${typeLabel[serious[0].type].toLowerCase()} di ${serious[0].location}.`
+        : unresolved.length > 0
+          ? `Tidak ada kejadian keamanan. ${unresolved.length} laporan kecil masih ditangani.`
+          : 'Tidak ada kejadian yang perlu ditangani.';
+
+  const slot = shift?.kind === 'jaga' ? shift.slot : null;
+  const crew = members.filter((m) => m.slot === (slot?.id ?? 1)).map((m) => m.name.split(' ')[0]);
+  const watchRoutes = activePatrols
+    .map((p) => routeOf(p))
+    .filter((r): r is (typeof patrolRoutes)[number] => Boolean(r));
 
   const advance = (report: Report, to: ReportStatus) => {
     setReportStatus(report.id, to);
@@ -110,42 +100,19 @@ export default function DashboardPage() {
 
   return (
     <>
-      <section className="stage" aria-labelledby="stage-title" data-time={day ? 'siang' : 'malam'}>
-        <div className="stage-map">
-          <NightMap
-            checkpoints={checkpoints}
-            lit={lit}
-            onPick={pick}
-            label="Peta blok RW 08 dengan lima pos ronda. Pilih pos untuk menyorotkan senter."
-          />
-
-          <Legend />
-        </div>
-
-        <dl className="stage-count">
-          <div>
-            <dt>patroli berjalan</dt>
-            <dd>{activePatrols.length}</dd>
-          </div>
-          <div>
-            <dt>pos sudah dicek</dt>
-            <dd>
-              {checked.length}/{checkpoints.length}
-            </dd>
-          </div>
-          <div>
-            <dt>laporan baru</dt>
-            <dd>{open.length}</dd>
-          </div>
-        </dl>
-
-        <div className="stage-copy">
-          <h1 id="stage-title" className="reveal">
-            <span className="h1-lead">{day ? 'Rekap ronda semalam di' : 'Senter menyala di'}</span>
-            <span className="h1-big">Blok&nbsp;{block}</span>
+      <section className="now" data-verdict={verdict} aria-labelledby="now-title">
+        <header className="now-head">
+          <p className="now-kicker" suppressHydrationWarning>
+            {RT_NAME}, {RW_NAME}. {day ? 'Rekap semalam' : 'Malam ini'}, <Clock />
+          </p>
+          <h1 id="now-title" className="now-verdict" suppressHydrationWarning>
+            <span className="now-dot" aria-hidden="true" />
+            {headline}
           </h1>
-
-          <dl className="stage-mini">
+          <p className="now-because" suppressHydrationWarning>
+            {because}
+          </p>
+          <dl className="now-stats">
             <div>
               <dt>patroli berjalan</dt>
               <dd>{activePatrols.length}</dd>
@@ -161,41 +128,86 @@ export default function DashboardPage() {
               <dd>{open.length}</dd>
             </div>
           </dl>
+        </header>
 
-          <p className="readout" aria-live="polite">
-            <span className="readout-name">{litPost.name}</span>
-            <span className="readout-who">
-              jadwal {litPost.hour},{' '}
-              {litPost.lastChecked ? (
-                <>
-                  dicek {litPost.checkedBy} <span suppressHydrationWarning>{formatAgo(litPost.lastChecked)}</span>
-                </>
-              ) : (
-                <>belum dicek, giliran {litPost.checkedBy}</>
-              )}
-            </span>
-          </p>
+        <figure className="now-map">
+          <RtMap
+            checkpoints={checkpoints}
+            reports={reports}
+            routes={watchRoutes}
+            selected={post.id}
+            onSelect={setPicked}
+            label={`Peta ${RT_NAME} ${RW_NAME} dengan batas RT, lima pos ronda, rute patroli dan laporan warga. Pilih pos untuk memulai ronda dari sana.`}
+          />
+          <figcaption className="now-key">
+            <span className="key key-line">batas {RT_NAME}</span>
+            <span className="key key-post">pos sudah dicek</span>
+            <span className="key key-post-wait">belum dicek</span>
+            <span className="key key-route">rute patroli</span>
+            <span className="key key-report">laporan</span>
+          </figcaption>
+        </figure>
 
-          <div className="actions">
-            <Link href={`/patroli?pos=${nextPost.id}`} className="btn btn-primary">
+        <div className="now-body">
+          <section className="now-card now-card-watch" aria-labelledby="watch-title">
+            <h2 id="watch-title">Yang jaga</h2>
+            <p className="now-line" suppressHydrationWarning>
+              {shift === null
+                ? `Pos dijaga pukul 23.00 sampai 04.00 WIB.`
+                : slot
+                  ? `${slot.regu}: ${crew.join(', ')}, sampai ${slot.to} WIB.`
+                  : `Ronda mulai ${shift.kind === 'siang' ? shift.first.from : '23.00'} WIB, dibuka Regu 1: ${crew.join(', ')}.`}
+            </p>
+            {activePatrols.length > 0 ? (
+              <ul className="now-list">
+                {activePatrols.map((p) => {
+                  const late = overdueMinutes(p) > 0;
+                  return (
+                    <li key={p.id} suppressHydrationWarning>
+                      <span className="now-who">{p.officer}</span> keliling {routeOf(p)?.name ?? p.route}
+                      {late ? <span className="now-late">, lewat waktu</span> : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            <p className="now-sub" suppressHydrationWarning>
+              {shift === null
+                ? ''
+                : shift.kind === 'jaga'
+                  ? `Selesai ${formatSpan(shift.minutesLeft)} lagi${shift.next ? `, lalu ${shift.next.regu}` : ''}.`
+                  : `${formatSpan(shift.minutesToStart)} lagi.`}
+            </p>
+          </section>
+
+          <section className="now-card now-card-reports" aria-labelledby="reports-title">
+            <h2 id="reports-title">Laporan {day ? 'semalam' : 'malam ini'}</h2>
+            {tonight.length === 0 ? (
+              <p className="now-line">Belum ada laporan.</p>
+            ) : (
+              <ul className="now-reports">
+                {tonight.map((r) => (
+                  <li key={r.id} data-type={r.type} data-status={r.status}>
+                    <span className="now-type">{typeLabel[r.type]}</span>
+                    <span className="now-place">{r.location}</span>
+                    <span className="now-when" suppressHydrationWarning>
+                      {formatAgo(r.timestamp)}, {r.status === 'baru' ? 'belum ditangani' : r.status === 'diproses' ? 'ditangani' : 'selesai'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <div className="actions now-actions">
+            <Link href={`/patroli?pos=${post.id}`} className="btn btn-primary">
               <Footprints size={18} aria-hidden="true" />
-              Mulai ronda dari Pos {nextNumber}
+              Mulai ronda dari Pos {postNumber}
             </Link>
             <Link href="/lapor" className="btn btn-outline">
               Lapor kejadian
             </Link>
           </div>
-
-          <p className="stage-status" suppressHydrationWarning>
-            <span className="stage-clock">
-              <Clock />,{' '}
-            </span>
-            {shift === null
-              ? 'Jadwal jaga pukul 23.00 sampai 04.00 WIB.'
-              : shift.kind === 'jaga'
-                ? `${shift.slot.label} berjalan, ${shift.slot.regu} jaga ${shift.slot.from} sampai ${shift.slot.to} WIB, selesai ${formatSpan(shift.minutesLeft)} lagi.`
-                : `Siang hari, pos belum dijaga. Ronda mulai ${shift.first.from} WIB, ${formatSpan(shift.minutesToStart)} lagi, dibuka ${shift.first.regu}.`}
-          </p>
 
           <section className="sos-zone" aria-labelledby="sos-title">
             <h2 id="sos-title" className="sos-label">
@@ -225,14 +237,14 @@ export default function DashboardPage() {
             ) : confirming ? (
               <div className="confirm" role="alertdialog" aria-labelledby="confirm-title">
                 <p id="confirm-title" className="confirm-title">
-                  Catat darurat di {litPost.name}, Blok {block}?
+                  Catat darurat di {RT_NAME}, dekat {post.name}?
                 </p>
                 <div className="actions">
                   <button
                     type="button"
                     className="btn btn-danger"
                     onClick={() => {
-                      raiseEmergency(`Blok ${block}, dekat ${litPost.name}`);
+                      raiseEmergency(`${RT_NAME}, dekat ${post.name}`);
                       setConfirming(false);
                       setPanicSeconds(30);
                     }}
