@@ -1364,7 +1364,13 @@ body {
 .now-stats dt { font-family: var(--font-figures); font-size: 0.8125rem; line-height: 1.3; color: var(--color-ink-soft); }
 .now-stats dd { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 2.25rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--stat); }
 
-.now-map { grid-area: map; margin: 0; display: grid; gap: var(--space-xs); }
+.now-map { grid-area: map; align-self: stretch; margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-xs); }
+@media (min-width: 68.0625rem) {
+  .now-map .rt-map { height: auto; min-height: 520px; }
+  .now { padding-bottom: var(--space-lg); }
+  .now + .wrap > .duo > .section:first-child,
+  .now + .wrap > .duo > .section { margin-top: var(--space-xl); }
+}
 .rt-map { height: clamp(520px, calc(100vh - var(--bar-total) - 120px), 760px); background: var(--color-far); border: 1px solid var(--color-rule-strong); }
 .rt-map-wait { display: block; }
 .now-key { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); font-family: var(--font-figures); font-size: 0.8125rem; color: var(--color-ink-soft); }
@@ -1374,7 +1380,13 @@ body {
 .key-post::before { background: var(--color-safe); }
 .key-post-wait::before { background: var(--color-paper-3); border: 2px solid var(--color-ink-soft); }
 .key-route::before { height: 4px; background: var(--color-watch); }
-.key-report::before { border-radius: 50%; background: var(--color-alarm); }
+.key-route-plan::before { height: 0; background: none; border-top: 3px dotted var(--color-watch); }
+.key-report::before { border-radius: 50%; background: var(--dot, var(--color-alarm)); border: 2px solid var(--color-paper); box-sizing: border-box; }
+.key-report-keamanan { --dot: var(--color-alarm); }
+.key-report-kebakaran { --dot: var(--color-beam); }
+.key-report-kecelakaan { --dot: var(--color-amber); }
+.key-report-lainnya { --dot: var(--color-violet); }
+.key-report-closed::before { background: var(--color-paper-3); border-color: var(--color-muted); }
 
 .now-body { grid-area: body; display: grid; gap: var(--space-md); }
 .now-card { display: grid; gap: var(--space-xs); padding: var(--space-md) var(--space-md) var(--space-md); background: var(--color-paper-2); border-top: 4px solid var(--card, var(--color-rule-strong)); }
@@ -1408,6 +1420,7 @@ body {
 .rt-map .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.95) contrast(0.85); }
 .rt-map .rt-boundary { stroke: var(--color-beam); stroke-width: 3; stroke-dasharray: 9 6; fill: var(--color-beam); fill-opacity: 0.1; }
 .rt-map .rt-route { stroke: var(--color-watch); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.rt-map .rt-route-plan { stroke-width: 3; stroke-dasharray: 2 7; stroke-opacity: 0.9; }
 .rt-map .rt-report { stroke: var(--color-paper); stroke-width: 2.5; fill-opacity: 1; }
 .rt-map .rt-report-keamanan { fill: var(--color-alarm); }
 .rt-map .rt-report-kebakaran { fill: var(--color-beam); }
@@ -1460,3 +1473,5 @@ body {
   .form .note { font-size: 1rem; color: var(--color-ink-soft); }
   .form-reason-bad { color: var(--color-danger-soft); }
 }
+
+.h-when { color: var(--color-ink-soft); font-weight: 400; }

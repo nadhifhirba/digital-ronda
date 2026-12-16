@@ -216,6 +216,7 @@ const PRERENDER_AT = Date.UTC(2026, 11, 10, 19, 0);
 export const patrolRoutes = [
   {
     id: 'route-1',
+    regu: 'Regu 1',
     name: 'Rute Utara',
     route: 'Pos 1 → Pos 3 → Pos 5',
     stops: ['cp-1', 'cp-3', 'cp-5'],
@@ -226,6 +227,7 @@ export const patrolRoutes = [
   },
   {
     id: 'route-2',
+    regu: 'Regu 2',
     name: 'Rute Tengah',
     route: 'Pos 2 → Pos 4 → Pos 2',
     stops: ['cp-2', 'cp-4', 'cp-2'],
@@ -236,6 +238,7 @@ export const patrolRoutes = [
   },
   {
     id: 'route-3',
+    regu: 'Regu 3',
     name: 'Rute Selatan',
     route: 'Pos 5 → Pos 4 → Pos 3',
     stops: ['cp-5', 'cp-4', 'cp-3'],

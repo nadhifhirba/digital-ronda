@@ -10,6 +10,7 @@ import MutasiBook from '@/components/mutasi-book';
 import useNow from '@/components/use-now';
 import {
   formatSpan,
+  jadwalJaga,
   members,
   newestFirst,
   overdueMinutes,
@@ -66,7 +67,10 @@ export default function DashboardPage() {
   const panic = unresolved.find((r) => r.id.startsWith('panic-'));
   const serious = unresolved.filter((r) => SERIOUS.has(r.type));
   const verdict: Verdict = panic ? 'darurat' : serious.length > 0 ? 'waspada' : 'aman';
-  const tonight = newestFirst(reports).slice(0, 3);
+  const tonight = [
+    ...newestFirst(unresolved),
+    ...newestFirst(reports.filter((r) => r.status === 'selesai')),
+  ].slice(0, 4);
 
   const headline =
     verdict === 'darurat'
@@ -78,7 +82,7 @@ export default function DashboardPage() {
     verdict === 'darurat'
       ? `Tombol darurat ditekan ${formatAgo(panic!.timestamp)} di ${panic!.location}. Telepon 110 atau 112 bila belum.`
       : verdict === 'waspada'
-        ? `${serious.length} kejadian belum selesai, terbaru ${typeLabel[serious[0].type].toLowerCase()} di ${serious[0].location}.`
+        ? `${unresolved.length} laporan belum selesai: ${open.length} belum ditangani, ${unresolved.length - open.length} sedang ditangani. Terbaru ${typeLabel[serious[0].type].toLowerCase()} di ${serious[0].location}.`
         : unresolved.length > 0
           ? `Tidak ada kejadian keamanan. ${unresolved.length} laporan kecil masih ditangani.`
           : 'Tidak ada kejadian yang perlu ditangani.';
@@ -134,7 +138,7 @@ export default function DashboardPage() {
           <RtMap
             checkpoints={checkpoints}
             reports={reports}
-            routes={watchRoutes}
+            routes={patrolRoutes.map((r) => ({ ...r, active: watchRoutes.some((w) => w.id === r.id) }))}
             selected={post.id}
             onSelect={setPicked}
             label={`Peta ${RT_NAME} ${RW_NAME} dengan batas RT, lima pos ronda, rute patroli dan laporan warga. Pilih pos untuk memulai ronda dari sana.`}
@@ -143,8 +147,13 @@ export default function DashboardPage() {
             <span className="key key-line">batas {RT_NAME}</span>
             <span className="key key-post">pos sudah dicek</span>
             <span className="key key-post-wait">belum dicek</span>
-            <span className="key key-route">rute patroli</span>
-            <span className="key key-report">laporan</span>
+            {watchRoutes.length > 0 ? <span className="key key-route">rute berjalan</span> : null}
+            <span className="key key-route key-route-plan">rute terjadwal</span>
+            <span className="key key-report key-report-keamanan">keamanan</span>
+            <span className="key key-report key-report-kebakaran">kebakaran</span>
+            <span className="key key-report key-report-kecelakaan">kecelakaan</span>
+            <span className="key key-report key-report-lainnya">lainnya</span>
+            <span className="key key-report key-report-closed">selesai</span>
           </figcaption>
         </figure>
 
@@ -286,7 +295,10 @@ export default function DashboardPage() {
 
         <section className="section">
           <div className="section-head">
-            <h2>{day ? 'Rute malam nanti' : 'Rute malam ini'}</h2>
+            <h2>
+                {day ? 'Rute malam nanti' : 'Rute malam ini'}
+                {day ? <span className="h-when">, mulai {jadwalJaga.from}</span> : null}
+              </h2>
             <Link href="/patroli" className="link">
               Atur patroli
             </Link>
@@ -295,7 +307,7 @@ export default function DashboardPage() {
             {patrolRoutes.map((route) => {
               const running = activePatrols.filter((p) => p.route.startsWith(route.name));
               const late = running.some((p) => overdueMinutes(p) > 0);
-              const state = late ? 'Lewat waktu' : running.length > 0 ? 'Berjalan' : day ? 'Mulai 23.00' : 'Menunggu';
+              const state = late ? 'Lewat waktu' : running.length > 0 ? 'Berjalan' : day ? route.regu : 'Menunggu';
               const cls = late ? 'state state-late' : running.length > 0 ? 'state state-ok' : 'state state-idle';
               return (
                 <div key={route.id} className="row row-route">
