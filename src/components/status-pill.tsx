@@ -2,8 +2,8 @@ import { CircleCheck, CircleDot, Hourglass, type LucideIcon } from 'lucide-react
 import type { ReportStatus } from '@/lib/store';
 
 const config: Record<ReportStatus, { label: string; icon: LucideIcon }> = {
-  baru: { label: 'Baru', icon: CircleDot },
-  diproses: { label: 'Diproses', icon: Hourglass },
+  baru: { label: 'Belum ditangani', icon: CircleDot },
+  diproses: { label: 'Sedang diproses', icon: Hourglass },
   selesai: { label: 'Selesai', icon: CircleCheck },
 };
 

@@ -19,6 +19,7 @@ import {
   shiftState,
   sortReports,
   useDigitalRondaStore,
+  wibMinutes,
   type Report,
   type ReportStatus,
 } from '@/lib/store';
@@ -29,6 +30,12 @@ const RtMap = dynamic(() => import('@/components/rt-map'), {
   ssr: false,
   loading: () => <div className="rt-map rt-map-wait" aria-hidden="true" />,
 });
+
+const statusWord: Record<ReportStatus, string> = {
+  baru: 'belum ditangani',
+  diproses: 'sedang diproses',
+  selesai: 'selesai',
+};
 
 const SERIOUS = new Set(['keamanan', 'kebakaran', 'kecelakaan']);
 
@@ -82,12 +89,13 @@ export default function DashboardPage() {
     verdict === 'darurat'
       ? `Tombol darurat ditekan ${formatAgo(panic!.timestamp)} di ${panic!.location}. Telepon 110 atau 112 bila belum.`
       : verdict === 'waspada'
-        ? `${unresolved.length} laporan belum selesai: ${open.length} belum ditangani, ${unresolved.length - open.length} sedang ditangani. Terbaru ${typeLabel[serious[0].type].toLowerCase()} di ${serious[0].location}.`
+        ? `${unresolved.length} laporan belum selesai: ${open.length} belum ditangani, ${unresolved.length - open.length} sedang diproses. Terbaru ${typeLabel[serious[0].type].toLowerCase()} di ${serious[0].location}.`
         : unresolved.length > 0
-          ? `Tidak ada kejadian keamanan. ${unresolved.length} laporan kecil masih ditangani.`
+          ? `Tidak ada kejadian keamanan. ${unresolved.length} laporan kecil sedang diproses.`
           : 'Tidak ada kejadian yang perlu ditangani.';
 
   const slot = shift?.kind === 'jaga' ? shift.slot : null;
+  const nearStart = now !== null && (shift?.kind === 'jaga' || wibMinutes(now) >= 22 * 60);
   const crew = members.filter((m) => m.slot === (slot?.id ?? 1)).map((m) => m.name.split(' ')[0]);
   const watchRoutes = activePatrols
     .map((p) => routeOf(p))
@@ -98,7 +106,7 @@ export default function DashboardPage() {
     setHandled(
       to === 'selesai'
         ? `${report.location} ditandai selesai.`
-        : `${report.location} ditandai ditangani, sekarang di grup Sedang diproses.`,
+        : `${report.location} sekarang sedang diproses.`,
     );
   };
 
@@ -200,7 +208,7 @@ export default function DashboardPage() {
                     <span className="now-type">{typeLabel[r.type]}</span>
                     <span className="now-place">{r.location}</span>
                     <span className="now-when" suppressHydrationWarning>
-                      {formatAgo(r.timestamp)}, {r.status === 'baru' ? 'belum ditangani' : r.status === 'diproses' ? 'ditangani' : 'selesai'}
+                      {formatAgo(r.timestamp)}, {statusWord[r.status]}
                     </span>
                   </li>
                 ))}
@@ -209,10 +217,17 @@ export default function DashboardPage() {
           </section>
 
           <div className="actions now-actions">
-            <Link href={`/patroli?pos=${post.id}`} className="btn btn-primary">
-              <Footprints size={18} aria-hidden="true" />
-              Mulai ronda dari Pos {postNumber}
-            </Link>
+            {nearStart ? (
+              <Link href={`/patroli?pos=${post.id}`} className="btn btn-primary">
+                <Footprints size={18} aria-hidden="true" />
+                Mulai ronda dari Pos {postNumber}
+              </Link>
+            ) : (
+              <a href="#rute" className="btn btn-primary">
+                <Footprints size={18} aria-hidden="true" />
+                Lihat rute malam nanti
+              </a>
+            )}
             <Link href="/lapor" className="btn btn-outline">
               Lapor kejadian
             </Link>
@@ -293,7 +308,7 @@ export default function DashboardPage() {
           </section>
         ) : null}
 
-        <section className="section">
+        <section className="section" id="rute">
           <div className="section-head">
             <h2>
                 {day ? 'Rute malam nanti' : 'Rute malam ini'}

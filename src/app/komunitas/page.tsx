@@ -63,8 +63,8 @@ export default function KomunitasPage() {
                 at: Date.now(),
                 text:
                   to === 'selesai'
-                    ? `${report.location} ditandai selesai, pindah ke grup Sudah selesai.`
-                    : `${report.location} ditandai ditangani, pindah ke grup Sedang diproses.`,
+                    ? `${report.location} ditandai selesai, pindah ke grup Selesai.`
+                    : `${report.location} pindah ke grup Sedang diproses.`,
               });
             }}
           />

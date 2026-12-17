@@ -12,11 +12,11 @@ const typeLabel: Record<ReportType, string> = {
 const groupLabel: Record<ReportStatus, string> = {
   baru: 'Belum ditangani',
   diproses: 'Sedang diproses',
-  selesai: 'Sudah selesai',
+  selesai: 'Selesai',
 };
 
 const nextStep: Partial<Record<ReportStatus, { to: ReportStatus; label: string }>> = {
-  baru: { to: 'diproses', label: 'Tandai ditangani' },
+  baru: { to: 'diproses', label: 'Tandai diproses' },
   diproses: { to: 'selesai', label: 'Tandai selesai' },
 };
 
