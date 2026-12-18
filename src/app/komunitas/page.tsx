@@ -89,7 +89,7 @@ export default function KomunitasPage() {
 
         <section>
           <PostPicker
-            label="Peta blok RW 08 dengan lima pos ronda"
+            label="Peta RT 04 RW 08 dengan lima pos ronda"
             hint="Ketuk pos untuk melihat siapa yang terakhir mengecek."
           />
           <div className="section-head">

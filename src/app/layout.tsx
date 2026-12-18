@@ -3,11 +3,12 @@ import { SwRegister } from '@/components/sw-register';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Mark, Wordmark } from '@/components/logo';
-import '@fontsource/chivo/latin-400.css';
-import '@fontsource/chivo/latin-600.css';
-import '@fontsource/chivo/latin-900.css';
-import '@fontsource/chivo-mono/latin-400.css';
-import '@fontsource/chivo-mono/latin-500.css';
+import '@fontsource/big-shoulders-display/latin-800';
+import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
+import '@fontsource/atkinson-hyperlegible-next/latin-600.css';
+import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
+import '@fontsource/atkinson-hyperlegible-mono/latin-400.css';
+import '@fontsource/atkinson-hyperlegible-mono/latin-500.css';
 import './globals.css';
 import SiteNav from '@/components/site-nav';
 import Clock from '@/components/clock';
@@ -25,7 +26,7 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0a0c10',
+  themeColor: '#0f1526',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

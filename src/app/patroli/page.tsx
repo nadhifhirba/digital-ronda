@@ -2,10 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, PlayCircle, TriangleAlert } from 'lucide-react';
-import BlockPlan from '@/components/block-plan';
+import dynamic from 'next/dynamic';
 import { formatSpan, jadwalJaga, onShift, overdueMinutes, patrolRoutes, routeOf, shiftState, useDigitalRondaStore } from '@/lib/store';
 import useNow from '@/components/use-now';
 import { formatRelativeTime, timeFormatter } from '@/lib/format';
+
+const RtMap = dynamic(() => import('@/components/rt-map'), {
+  ssr: false,
+  loading: () => <div className="rt-map-shell rt-map-wait" aria-hidden="true" />,
+});
 
 export default function PatroliPage() {
   const checkpoints = useDigitalRondaStore((state) => state.checkpoints);
@@ -86,17 +91,27 @@ export default function PatroliPage() {
 
       <div className="patrol-grid">
         <div>
-          <div className="plan-frame">
-            <BlockPlan
-              checkpoints={checkpoints}
-              path={picked.stops}
-              lit={startStop}
-              label={`Rute ${picked.name} di peta blok RW 08`}
-            />
-          </div>
-          <p className="note" style={{ marginTop: 'var(--space-md)' }}>
-            Garis terang mengikuti {picked.name}: {picked.route}. {picked.distance}, {picked.duration}. Senter
-            menandai Pos {startIndex}, titik mulai.
+          <RtMap
+            checkpoints={checkpoints}
+            reports={[]}
+            routes={patrolRoutes.map((r) => ({
+              ...r,
+              active: active.some((p) => p.route.startsWith(r.name)),
+              picked: r.id === picked.id,
+            }))}
+            selected={{ kind: 'post', id: startStop }}
+            onSelect={(pick) => {
+              if (pick?.kind !== 'post') return;
+              const route = patrolRoutes.find((r) => r.stops[0] === pick.id) ?? patrolRoutes.find((r) => r.stops.includes(pick.id));
+              if (route) setRouteId(route.id);
+              setStartPost(pick.id);
+            }}
+            layers={{ posts: true, reports: false, routes: true }}
+            label={`Peta RT 04 RW 08 dengan ${picked.name} ditandai, mulai dari Pos ${startIndex}`}
+          />
+          <p className="note map-note">
+            Garis kuning mengikuti {picked.name}: {picked.route}. {picked.distance}, {picked.duration}. Ketuk pos di peta
+            untuk memulai dari sana.
           </p>
         </div>
 

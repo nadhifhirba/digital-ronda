@@ -53,3 +53,9 @@ export const reportAt = (report: Report, checkpoints: Checkpoint[]): LatLng | nu
   const angle = (h % 360) * (Math.PI / 180);
   return [base[0] + Math.sin(angle) * 0.00012, base[1] + Math.cos(angle) * 0.00012];
 };
+
+export const reportKey = (report: Report, all: Report[]) => {
+  const ordered = [...all].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+  const index = ordered.findIndex((r) => r.id === report.id);
+  return index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
+};

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { BellRing, Camera, Ellipsis, Flame, ShieldAlert } from 'lucide-react';
 import PostPicker from '@/components/post-picker';
 import ReportFeed from '@/components/report-feed';
@@ -34,6 +34,14 @@ export default function LaporPage() {
   const [notice, setNotice] = useState('');
 
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const pos = new URLSearchParams(window.location.search).get('pos');
+    const cp = checkpoints.find((c) => c.id === pos);
+    if (!cp) return;
+    setPostId(cp.id);
+    setLocation(placeOf(cp));
+  }, []);
   const locationRef = useRef<HTMLInputElement>(null);
 
   const latest = useMemo(() => newestFirst(reports).slice(0, 3), [reports]);
@@ -205,8 +213,10 @@ export default function LaporPage() {
               </span>
             )}
             <PostPicker
-              label="Peta blok RW 08, pilih pos terdekat dari kejadian"
-              hint="Memilih pos mengisi kolom lokasi."
+              label="Peta RT 04 RW 08, pilih pos terdekat dari kejadian"
+              hint="Memilih pos di peta atau di deretan pos mengisi kolom lokasi. Huruf di peta adalah laporan yang sudah masuk."
+              initial={postId}
+              withReports
               onPick={(post) => {
                 setPostId(post.id);
                 setLocation(placeOf(post));

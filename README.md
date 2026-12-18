@@ -30,4 +30,4 @@ Or `npm run build && npm start` for the production build.
 Data is sample data held in memory in `src/lib/store.ts`; a reload starts over, nothing leaves the
 browser and no notification reaches anyone. The emergency button records a line locally and says so.
 
-Built with Next.js 16, React 19, Tailwind 4 and Zustand. Type: Chivo (900 for display, 400 to 600 for text) and Chivo Mono for times, through `next/font`.
+Built with Next.js 16, React 19, Tailwind 4 and Zustand. Type: Big Shoulders Display (800) for headlines and numbers, Atkinson Hyperlegible Next for text and Atkinson Hyperlegible Mono for times, self-hosted through Fontsource. The map uses Leaflet with CARTO dark tiles over OpenStreetMap data.
