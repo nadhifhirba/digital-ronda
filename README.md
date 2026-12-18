@@ -1,14 +1,14 @@
 # Ronda
 
-A night patrol board for an Indonesian neighbourhood: one sodium-lamp beam on a dark block plan, times
-at every post, reports filed by the people walking.
+A night patrol board for an Indonesian neighbourhood: a dark map of the RT with numbered posts and their
+check times, lettered reports coloured by status, and the routes the crews walk.
 
 ![Dasbor Digital Ronda](public/readme/hero.png)
 
 ## What it does
 
-- `/` dashboard: who is walking which route, how many posts were checked this hour, the newest
-  resident reports, and a panic button that counts down thirty seconds.
+- `/` board: tonight's verdict, the map with posts, reports and routes you can switch on and off, a
+  detail card for whatever you tap, who is on watch, and a panic button that counts down thirty seconds.
 - `/patroli` pick a route, name the crew, start the round, close it when they are back at the post.
 - `/lapor` file a report: type, description, location, optional photo link, validated before it
   enters the feed.
