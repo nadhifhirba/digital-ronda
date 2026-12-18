@@ -550,6 +550,7 @@ main { display: block; }
 }
 .rt-map,
 .rt-map.leaflet-container { position: absolute; inset: 0; background: #121a2c; font-family: var(--font-text); }
+.rt-map .leaflet-layer.rt-tiles { filter: invert(1) hue-rotate(195deg) saturate(0.35) brightness(0.78) contrast(0.92); }
 .rt-map-wait { height: 560px; }
 .board-map .rt-map-shell { flex: 1 1 560px; min-height: 560px; height: auto; }
 .rt-recenter {
