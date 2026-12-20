@@ -11,6 +11,7 @@
   --cream: #f3ecdf;
   --cream-2: #d8d1c3;
   --fog: #aab0bf;
+  --chip-off: #868ea3;
   --lamp: #f5b83d;
   --lamp-hi: #ffca5c;
   --lamp-ink: #1b1505;
@@ -290,10 +291,10 @@ main { display: block; }
   gap: var(--s-xs);
   min-height: 44px;
   padding: 0 var(--s-md);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--night);
-  color: var(--fog);
+  color: var(--chip-off);
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 700;
@@ -360,13 +361,15 @@ main { display: block; }
   grid-template-columns: minmax(0, 1fr) 400px;
   grid-template-areas:
     'head tally'
-    'actions actions'
+    'head side'
+    'actions side'
     'map side'
     'watch sos';
-  gap: var(--s-lg) var(--s-xl);
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: var(--s-md) var(--s-xl);
   max-width: var(--max);
   margin: 0 auto;
-  padding: var(--s-xl) var(--gutter) 0;
+  padding: var(--s-lg) var(--gutter) 0;
 }
 .board[data-verdict='waspada'] { --verdict: var(--lamp); }
 .board[data-verdict='darurat'] { --verdict: var(--alarm); }
@@ -386,11 +389,12 @@ main { display: block; }
   background: var(--verdict);
   transform: translateY(-0.06em);
 }
-.verdict-why { max-width: 44rem; font-size: 1.1875rem; color: var(--cream-2); }
+.verdict-why { max-width: 54rem; font-size: 1.1875rem; color: var(--cream-2); }
 
 .tally {
   grid-area: tally;
-  align-self: end;
+  align-self: start;
+  margin-top: 34px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border-top: 2px solid var(--cream);
@@ -408,7 +412,8 @@ main { display: block; }
 .tally dt { font-size: 0.9375rem; color: var(--fog); }
 .tally [data-tone='open'] dd { color: var(--verdict); }
 
-.board-actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: var(--s-sm); }
+.board-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-sm); }
+.board-actions .layer-chips { margin-left: auto; }
 
 .board-map { grid-area: map; display: flex; flex-direction: column; gap: var(--s-sm); min-width: 0; }
 .layer-chips { display: flex; flex-wrap: wrap; gap: var(--s-xs); }
@@ -428,7 +433,7 @@ main { display: block; }
 .key-report.is-baru::before { background: var(--alarm); }
 .key-report.is-diproses::before { background: var(--lamp); }
 .key-report.is-selesai::before { border-color: var(--fog); }
-.key-route::before { width: 20px; height: 0; border-top: 2px dashed var(--cream-2); }
+.key-route::before { width: 20px; height: 0; border-top: 3px solid var(--lamp); }
 
 .board-side { grid-area: side; display: flex; flex-direction: column; gap: var(--s-lg); min-width: 0; }
 
@@ -604,6 +609,7 @@ main { display: block; }
 }
 .leaflet-tooltip.rt-area-label::before { display: none; }
 .rt-route { fill: none; stroke: var(--cream-2); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; opacity: 0.8; }
+.board-map .rt-route { stroke: var(--lamp); stroke-width: 3; stroke-dasharray: none; stroke-linejoin: round; opacity: 1; }
 .rt-route.is-picked { stroke: var(--lamp); stroke-width: 4; stroke-dasharray: 10 6; opacity: 1; }
 .rt-route.is-active { stroke: var(--lamp); stroke-width: 4; stroke-dasharray: none; opacity: 1; }
 
@@ -613,7 +619,7 @@ main { display: block; }
   place-items: center;
   width: 34px;
   height: 34px;
-  margin: 3px;
+  margin: 5px;
   border: 2px solid var(--cream);
   border-radius: 6px;
   background: var(--night);
@@ -645,7 +651,7 @@ main { display: block; }
   place-items: center;
   width: 28px;
   height: 28px;
-  margin: 2px;
+  margin: 8px;
   border: 2px solid var(--night);
   border-radius: 50%;
   font-family: var(--font-figures);
@@ -981,9 +987,11 @@ main { display: block; }
   .board {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'head' 'tally' 'actions' 'map' 'side' 'watch' 'sos';
+    grid-template-rows: none;
     gap: var(--s-lg);
   }
-  .tally { align-self: stretch; }
+  .tally { align-self: stretch; margin-top: 0; }
+  .board-actions .layer-chips { flex: 1 1 100%; margin-left: 0; }
   .pick-card { min-height: 0; }
   .duo,
   .patrol-grid,

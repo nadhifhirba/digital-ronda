@@ -35,8 +35,8 @@ const postIcon = (post: Checkpoint, index: number, on: boolean, showTime: boolea
   const time = showTime ? `<i>${done ? clock(post.lastChecked!) : 'belum'}</i>` : '';
   return L.divIcon({
     className: '',
-    iconSize: [40, 40],
-    iconAnchor: [20, 20],
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
     html: `<span class="pin-post${done ? ' is-done' : ''}${on ? ' is-on' : ''}"><b>${index + 1}</b>${time}</span>`,
   });
 };
@@ -44,8 +44,8 @@ const postIcon = (post: Checkpoint, index: number, on: boolean, showTime: boolea
 const reportIcon = (report: Report, key: string, on: boolean) =>
   L.divIcon({
     className: '',
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
     html: `<span class="pin-report is-${report.status}${on ? ' is-on' : ''}">${key}</span>`,
   });
 

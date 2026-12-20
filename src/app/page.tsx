@@ -166,9 +166,6 @@ export default function DashboardPage() {
           <Link href="/lapor" className="btn btn-outline">
             Lapor kejadian
           </Link>
-        </div>
-
-        <div className="board-map">
           <div className="layer-chips" role="group" aria-label="Tampilkan di peta">
             {(
               [
@@ -188,6 +185,9 @@ export default function DashboardPage() {
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="board-map">
           <RtMap
             checkpoints={checkpoints}
             reports={reports}
