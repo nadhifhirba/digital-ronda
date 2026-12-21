@@ -27,6 +27,8 @@ const clockOf = (hhmm: string) => {
   return minutes < 12 * 60 ? minutes + 24 * 60 : minutes;
 };
 
+export const nightOf = (at: number) => clean(dayShort.format(shiftStart(at)));
+
 export type Mutasi = { title: string; lines: { label: string; text: string; items?: string[]; tone?: 'warn' }[]; stamp: string };
 
 export function buildMutasi(

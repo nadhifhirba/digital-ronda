@@ -12,6 +12,7 @@
   --cream-2: #d8d1c3;
   --fog: #aab0bf;
   --chip-off: #868ea3;
+  --chip-off-line: #646c86;
   --lamp: #f5b83d;
   --lamp-hi: #ffca5c;
   --lamp-ink: #1b1505;
@@ -291,7 +292,7 @@ main { display: block; }
   gap: var(--s-xs);
   min-height: 44px;
   padding: 0 var(--s-md);
-  border: 1px solid var(--line);
+  border: 1px solid var(--chip-off-line);
   border-radius: 999px;
   background: var(--night);
   color: var(--chip-off);
@@ -575,6 +576,7 @@ main { display: block; }
   cursor: pointer;
 }
 .rt-recenter:hover { border-color: var(--cream-2); }
+.rt-recenter[hidden] { display: none; }
 
 .rt-map .leaflet-control-zoom { border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
 .rt-map .leaflet-bar.leaflet-control-zoom a {

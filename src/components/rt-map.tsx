@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Checkpoint, Report } from '@/lib/store';
@@ -64,6 +64,7 @@ export default function RtMap({
   const layer = useRef<L.LayerGroup | null>(null);
   const bounds = useRef<L.LatLngBounds | null>(null);
   const pick = useRef(onSelect);
+  const [away, setAway] = useState(false);
 
   useEffect(() => {
     pick.current = onSelect;
@@ -96,12 +97,17 @@ export default function RtMap({
     map.current = m;
     m.on('click', () => pick.current(null));
 
+    const inner = boundary.getBounds().pad(-0.04);
+    const outside = () => !m.getBounds().contains(inner);
+    m.on('moveend', () => setAway(outside()));
+
     let frame = 0;
     const refit = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        const moved = outside();
         m.invalidateSize({ animate: false, pan: false });
-        fit();
+        if (!moved) fit();
       });
     };
     const ro = new ResizeObserver(refit);
@@ -179,18 +185,24 @@ export default function RtMap({
     }
   }, [checkpoints, reports, routes, selected, layers, showTimes]);
 
+  const pickKind = selected?.kind;
+  const pickId = selected?.id;
+  const data = useRef({ reports, checkpoints });
+  data.current = { reports, checkpoints };
+
   useEffect(() => {
     const m = map.current;
-    if (!m || !selected) return;
+    if (!m || !pickKind || !pickId) return;
+    const { reports: all, checkpoints: posts } = data.current;
     const at =
-      selected.kind === 'post'
-        ? POST_AT[selected.id]
+      pickKind === 'post'
+        ? POST_AT[pickId]
         : (() => {
-            const r = reports.find((x) => x.id === selected.id);
-            return r ? reportAt(r, checkpoints) : null;
+            const r = all.find((x) => x.id === pickId);
+            return r ? reportAt(r, posts) : null;
           })();
     if (at && !m.getBounds().pad(-0.15).contains(at)) m.panTo(at, { animate: true });
-  }, [selected, reports, checkpoints]);
+  }, [pickKind, pickId]);
 
   return (
     <div className="rt-map-shell">
@@ -198,6 +210,7 @@ export default function RtMap({
       <button
         type="button"
         className="rt-recenter"
+        hidden={!away}
         onClick={() => bounds.current && map.current?.fitBounds(bounds.current, { padding: [24, 24] })}
       >
         Pusatkan {RT_NAME}

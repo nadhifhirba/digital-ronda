@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Footprints, Phone, Siren } from 'lucide-react';
 import Clock from '@/components/clock';
 import MutasiBook from '@/components/mutasi-book';
+import { nightOf } from '@/lib/mutasi';
 import useNow from '@/components/use-now';
 import {
   formatSpan,
@@ -86,12 +87,13 @@ export default function DashboardPage() {
   const pickedPost = focus?.kind === 'post' ? checkpoints.find((c) => c.id === focus.id) : undefined;
   const pickedReport = focus?.kind === 'report' ? reports.find((r) => r.id === focus.id) : undefined;
 
+  const lastNight = day && now !== null ? `semalam, ${nightOf(now)}` : 'malam ini';
   const headline =
     verdict === 'darurat'
       ? `Darurat di ${RT_NAME}`
       : verdict === 'waspada'
-        ? `${RT_NAME} waspada ${day ? 'semalam' : 'malam ini'}`
-        : `${RT_NAME} aman ${day ? 'semalam' : 'malam ini'}`;
+        ? `${RT_NAME} waspada ${lastNight}`
+        : `${RT_NAME} aman ${lastNight}`;
   const because =
     verdict === 'darurat'
       ? `Tombol darurat ditekan ${formatAgo(panic!.timestamp)} di ${panic!.location}. Telepon 110 atau 112 bila belum.`
