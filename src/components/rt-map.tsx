@@ -30,14 +30,14 @@ const clock = (iso: string) => {
   return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace(':', '.');
 };
 
-const postIcon = (post: Checkpoint, index: number, on: boolean, showTime: boolean) => {
+const postIcon = (post: Checkpoint, index: number, on: boolean, showTime: boolean, flip: boolean) => {
   const done = Boolean(post.lastChecked);
   const time = showTime ? `<i>${done ? clock(post.lastChecked!) : 'belum'}</i>` : '';
   return L.divIcon({
     className: '',
     iconSize: [44, 44],
     iconAnchor: [22, 22],
-    html: `<span class="pin-post${done ? ' is-done' : ''}${on ? ' is-on' : ''}"><b>${index + 1}</b>${time}</span>`,
+    html: `<span class="pin-post${done ? ' is-done' : ''}${on ? ' is-on' : ''}${flip ? ' is-flip' : ''}"><b>${index + 1}</b>${time}</span>`,
   });
 };
 
@@ -63,8 +63,10 @@ export default function RtMap({
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const bounds = useRef<L.LatLngBounds | null>(null);
+  const fitRef = useRef<() => void>(() => {});
   const pick = useRef(onSelect);
   const [away, setAway] = useState(false);
+  const [flips, setFlips] = useState('');
 
   useEffect(() => {
     pick.current = onSelect;
@@ -91,28 +93,65 @@ export default function RtMap({
       .setContent(`${RT_NAME}`)
       .addTo(m);
 
-    const fit = () => m.fitBounds(boundary.getBounds(), { padding: [24, 24], animate: false });
+    const padding = () => {
+      const box = host.current!.getBoundingClientRect();
+      const below = box.top + window.scrollY + box.height - window.innerHeight;
+      const hidden = below > 0 && below < box.height * 0.4 ? below : 0;
+      return { paddingTopLeft: L.point(24, 24), paddingBottomRight: L.point(24, 24 + hidden) };
+    };
+    let fitting = false;
+    let touched = false;
+    const fit = () => {
+      fitting = true;
+      m.fitBounds(boundary.getBounds(), { ...padding(), animate: false });
+      fitting = false;
+    };
+    fitRef.current = () => {
+      touched = false;
+      m.fitBounds(boundary.getBounds(), { ...padding(), animate: true });
+    };
     fit();
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
     m.on('click', () => pick.current(null));
+    m.on('dragstart', () => {
+      touched = true;
+    });
+    m.on('zoomstart', () => {
+      if (!fitting) touched = true;
+    });
 
     const inner = boundary.getBounds().pad(-0.04);
     const outside = () => !m.getBounds().contains(inner);
     m.on('moveend', () => setAway(outside()));
+    const edge = () =>
+      Object.entries(POST_AT)
+        .filter(([, at]) => m.latLngToContainerPoint(at as LatLng).x > m.getSize().x - 96)
+        .map(([id]) => id)
+        .join(',');
+    setFlips(edge());
+    m.on('moveend zoomend resize', () => setFlips(edge()));
 
     let frame = 0;
+    let size = { w: host.current.clientWidth, h: host.current.clientHeight };
     const refit = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const moved = outside();
+        if (!host.current) return;
+        const next = { w: host.current.clientWidth, h: host.current.clientHeight };
+        if (next.w === size.w && next.h === size.h) return;
+        size = next;
         m.invalidateSize({ animate: false, pan: false });
-        if (!moved) fit();
+        touched = false;
+        fit();
       });
     };
     const ro = new ResizeObserver(refit);
     ro.observe(host.current);
     window.addEventListener('orientationchange', refit);
+    document.fonts?.ready.then(() => {
+      if (map.current === m && !touched) fit();
+    });
 
     return () => {
       cancelAnimationFrame(frame);
@@ -165,12 +204,14 @@ export default function RtMap({
     }
 
     if (layers.posts) {
+      const atEdge = flips.split(',');
       checkpoints.forEach((post, index) => {
         const at = POST_AT[post.id];
         if (!at) return;
         const on = selected?.kind === 'post' && selected.id === post.id;
+        const flip = atEdge.includes(post.id);
         L.marker(at, {
-          icon: postIcon(post, index, on, showTimes),
+          icon: postIcon(post, index, on, showTimes, flip),
           keyboard: true,
           title: `Pos ${index + 1}, ${post.location}`,
           alt: `Pos ${index + 1}`,
@@ -183,7 +224,7 @@ export default function RtMap({
           .addTo(group);
       });
     }
-  }, [checkpoints, reports, routes, selected, layers, showTimes]);
+  }, [checkpoints, reports, routes, selected, layers, showTimes, flips]);
 
   const pickKind = selected?.kind;
   const pickId = selected?.id;
@@ -211,7 +252,7 @@ export default function RtMap({
         type="button"
         className="rt-recenter"
         hidden={!away}
-        onClick={() => bounds.current && map.current?.fitBounds(bounds.current, { padding: [24, 24] })}
+        onClick={() => fitRef.current()}
       >
         Pusatkan {RT_NAME}
       </button>

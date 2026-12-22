@@ -27,6 +27,26 @@ const clockOf = (hhmm: string) => {
   return minutes < 12 * 60 ? minutes + 24 * 60 : minutes;
 };
 
+const reguOf = (officer: string) => {
+  const names = officer.split(/\s*(?:&|,|\bdan\b)\s*/i).filter(Boolean);
+  const slots = new Set<number>();
+  let standby = false;
+  names.forEach((name) => {
+    const member = members.find((m) => m.name.split(' ')[0].toLowerCase() === name.split(' ')[0].toLowerCase());
+    if (member?.slot) slots.add(member.slot);
+    else if (member) standby = true;
+  });
+  const nums = [...slots].sort((a, b) => a - b);
+  const parts = [nums.length ? `Regu ${nums.join(nums.length > 2 ? ', ' : ' dan ')}` : '', standby ? 'siaga' : ''].filter(Boolean);
+  return parts.length ? parts.join(' dan ') : '';
+};
+
+const routeLabel = (patrol: Patrol) => {
+  const name = routeOf(patrol)?.name ?? patrol.route;
+  const regu = reguOf(patrol.officer);
+  return regu ? `${name}, ${regu}` : name;
+};
+
 export const nightOf = (at: number) => clean(dayShort.format(shiftStart(at)));
 
 export type Mutasi = { title: string; lines: { label: string; text: string; items?: string[]; tone?: 'warn' }[]; stamp: string };
@@ -72,7 +92,7 @@ export function buildMutasi(
       text: `${running
         .map((p) => {
           const late = overdueMinutes(p, at);
-          return `${routeOf(p)?.name ?? p.route} oleh ${p.officer} sejak ${formatClock(p.startTime)}${late > 0 ? `, lewat ${late} menit dari jadwal` : ''}`;
+          return `${routeLabel(p)}, oleh ${p.officer} sejak ${formatClock(p.startTime)}${late > 0 ? `, lewat ${late} menit dari jadwal` : ''}`;
         })
         .join('; ')}.`,
       tone: running.some((p) => overdueMinutes(p, at) > 0) ? 'warn' : undefined,
@@ -81,7 +101,7 @@ export function buildMutasi(
   lines.push({
     label: running.length ? 'Selesai' : 'Patroli',
     text: finished.length
-      ? `${finished.map((p) => `${routeOf(p)?.name ?? p.route} (${p.officer}, ${formatClock(p.startTime)})`).join(', ')}.`
+      ? `${finished.map((p) => `${routeLabel(p)} (${p.officer}, ${formatClock(p.startTime)})`).join('; ')}.`
       : running.length
         ? 'Belum ada rute yang selesai.'
         : 'Belum ada patroli tercatat sejak pukul 23.00.',
@@ -91,8 +111,8 @@ export function buildMutasi(
     lines.push({
       label: 'Luar jam',
       text: `${offPatrols
-        .map((p) => `${routeOf(p)?.name ?? p.route} (${p.officer}, ${formatClock(p.startTime)})`)
-        .join(', ')}, tidak dihitung sebagai ronda.`,
+        .map((p) => `${routeLabel(p)} (${p.officer}, ${formatClock(p.startTime)})`)
+        .join('; ')}, tidak dihitung sebagai ronda.`,
     });
   }
 

@@ -647,6 +647,7 @@ main { display: block; }
   white-space: nowrap;
 }
 .pin-post:not(.is-done) i { color: var(--fog); }
+.pin-post.is-flip i { left: auto; right: calc(100% + 6px); }
 
 .pin-report {
   display: grid;
