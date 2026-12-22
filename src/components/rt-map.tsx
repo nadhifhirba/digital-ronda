@@ -97,7 +97,8 @@ export default function RtMap({
       const box = host.current!.getBoundingClientRect();
       const below = box.top + window.scrollY + box.height - window.innerHeight;
       const hidden = below > 0 && below < box.height * 0.4 ? below : 0;
-      return { paddingTopLeft: L.point(24, 24), paddingBottomRight: L.point(24, 24 + hidden) };
+      const chips = host.current!.closest('.board-map') && window.matchMedia('(max-width: 46rem)').matches ? 56 : 0;
+      return { paddingTopLeft: L.point(24, 24 + chips), paddingBottomRight: L.point(24, 24 + hidden) };
     };
     let fitting = false;
     let touched = false;

@@ -27,6 +27,16 @@ const clockOf = (hhmm: string) => {
   return minutes < 12 * 60 ? minutes + 24 * 60 : minutes;
 };
 
+const reguSlots = (officer: string) => {
+  const names = officer.split(/\s*(?:&|,|\bdan\b)\s*/i).filter(Boolean);
+  const slots = new Set<number>();
+  names.forEach((name) => {
+    const member = members.find((m) => m.name.split(' ')[0].toLowerCase() === name.split(' ')[0].toLowerCase());
+    if (member?.slot) slots.add(member.slot);
+  });
+  return [...slots].sort((a, b) => a - b);
+};
+
 const reguOf = (officer: string) => {
   const names = officer.split(/\s*(?:&|,|\bdan\b)\s*/i).filter(Boolean);
   const slots = new Set<number>();
@@ -48,6 +58,26 @@ const routeLabel = (patrol: Patrol) => {
 };
 
 export const nightOf = (at: number) => clean(dayShort.format(shiftStart(at)));
+
+export const passedBy = (checkpoint: Checkpoint, patrols: Patrol[], at: number) => {
+  const since = shiftStart(at);
+  const walked = patrols
+    .filter((p) => p.status === 'selesai' && new Date(p.startTime).getTime() >= since)
+    .filter((p) => routeOf(p)?.stops.includes(checkpoint.id))
+    .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
+  return walked[0] ? formatClock(walked[0].startTime) : null;
+};
+
+export const lastNightRegu = (routeName: string, planned: string, patrols: Patrol[], at: number) => {
+  const since = shiftStart(at);
+  const walked = patrols.find(
+    (p) => p.route.startsWith(routeName) && new Date(p.startTime).getTime() >= since && onShift(new Date(p.startTime).getTime()),
+  );
+  if (!walked) return null;
+  const slots = reguSlots(walked.officer);
+  if (!slots.length || `Regu ${slots.join(' dan ')}` === planned) return null;
+  return `Regu ${slots.join(' dan ')}`;
+};
 
 export type Mutasi = { title: string; lines: { label: string; text: string; items?: string[]; tone?: 'warn' }[]; stamp: string };
 
@@ -79,7 +109,14 @@ export function buildMutasi(
   if (waiting.length) {
     lines.push({
       label: 'Belum',
-      text: `${waiting.map((c) => `${c.name} (giliran ${c.checkedBy}, jadwal ${c.hour})`).join(', ')}.`,
+      text: `${waiting
+        .map((c) => {
+          const passed = passedBy(c, patrols, at);
+          return passed
+            ? `${c.name} (dilewati patroli ${passed}, cek pos jadwal ${c.hour}, giliran ${c.checkedBy})`
+            : `${c.name} (giliran ${c.checkedBy}, jadwal ${c.hour})`;
+        })
+        .join('; ')}.`,
       tone: shift.kind === 'siang' ? 'warn' : undefined,
     });
   }

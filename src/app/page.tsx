@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Footprints, Phone, Siren } from 'lucide-react';
 import Clock from '@/components/clock';
 import MutasiBook from '@/components/mutasi-book';
-import { nightOf } from '@/lib/mutasi';
+import { lastNightRegu, nightOf, passedBy } from '@/lib/mutasi';
 import useNow from '@/components/use-now';
 import {
   formatSpan,
@@ -154,6 +154,7 @@ export default function DashboardPage() {
         </dl>
 
         <div className="board-actions">
+          <div className="board-cta">
           {nearStart ? (
             <Link href={`/patroli?pos=${post.id}`} className="btn btn-primary">
               <Footprints size={18} aria-hidden="true" />
@@ -168,6 +169,7 @@ export default function DashboardPage() {
           <Link href="/lapor" className="btn btn-outline">
             Lapor kejadian
           </Link>
+          </div>
           <div className="layer-chips" role="group" aria-label="Tampilkan di peta">
             {(
               [
@@ -283,6 +285,9 @@ export default function DashboardPage() {
                     <span className="side-main">{cp.location}</span>
                     <span className="side-meta" suppressHydrationWarning>
                       {cp.lastChecked ? `${timeOf(cp.lastChecked)}, ${cp.checkedBy.split(' ')[0]}` : `belum, ${cp.hour}`}
+                      {!cp.lastChecked && now !== null && passedBy(cp, patrols, now) ? (
+                        <small className="side-meta-sub">dilewati patroli {passedBy(cp, patrols, now)}</small>
+                      ) : null}
                     </span>
                   </button>
                 </li>
@@ -451,6 +456,11 @@ export default function DashboardPage() {
                     <p className="row-sub">
                       {route.route}. {route.focus}
                     </p>
+                    {day && now !== null && lastNightRegu(route.name, route.regu, patrols, now) ? (
+                      <p className="row-note" suppressHydrationWarning>
+                        Malam nanti {route.regu}, semalam {lastNightRegu(route.name, route.regu, patrols, now)}.
+                      </p>
+                    ) : null}
                   </div>
                   <span className="route-dist">{route.distance}</span>
                   <span className="route-dur">{route.duration}</span>
